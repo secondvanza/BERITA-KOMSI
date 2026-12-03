@@ -41,6 +41,7 @@ export default function Events(){
  async function save(e:React.FormEvent){
   e.preventDefault();
   if(!supabase||!title.trim())return;
+  if(date&&endDate&&new Date(endDate).getTime()<new Date(date).getTime()){setMsg('Waktu selesai tidak boleh lebih awal dari waktu mulai.');return}
   setBusy(true);setMsg('');
   const{data:{user}}=await supabase.auth.getUser();
   if(!user){setMsg('Sesi login berakhir. Silakan masuk kembali.');setBusy(false);return}
