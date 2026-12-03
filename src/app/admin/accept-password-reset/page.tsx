@@ -77,7 +77,9 @@ export default function AcceptPasswordResetPage() {
       return;
     }
 
-    window.location.replace('/admin/reset-password');
+    // Preserve an explicit handoff marker so the destination page can
+    // recognize the verified recovery session after this navigation.
+    window.location.replace('/admin/reset-password?verified=1');
   }
 
   return (
