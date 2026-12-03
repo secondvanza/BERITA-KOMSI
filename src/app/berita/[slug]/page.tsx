@@ -10,13 +10,23 @@ import ArticleViewTracker from '@/components/ArticleViewTracker';
 
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
  const{slug}=await params;
- if(!supabase)return {title:'Berita KOMSI'};
+ const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app';
+ if(!supabase)return {title:'Berita KOMSI',metadataBase:new URL(siteUrl)};
  const{data}=await supabase.from('articles').select('title,excerpt,featured_image,published_at').eq('slug',slug).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).maybeSingle();
- if(!data)return {title:'Berita tidak ditemukan | KOMSI'};
+ if(!data)return {title:'Berita tidak ditemukan | KOMSI',metadataBase:new URL(siteUrl)};
  const title=data.title+' | KOMSI';
- const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').slice(0,160);
- const canonical=(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+slug;
- return {title,description,alternates:{canonical},openGraph:{type:'article',title,description,url:canonical,images:data.featured_image?[{url:data.featured_image}]:[],publishedTime:data.published_at||undefined,siteName:'KOMSI'},twitter:{card:data.featured_image?'summary_large_image':'summary',title,description,images:data.featured_image?[data.featured_image]:[]}};
+ const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\\s+/g,' ').slice(0,160);
+ const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
+ const image=typeof data.featured_image==='string'&&/^https?:\\/\\//i.test(data.featured_image)?data.featured_image:null;
+ const images=image?[{url:image,secureUrl:image,width:1200,height:630,alt:data.title}]:[];
+ return {
+  metadataBase:new URL(siteUrl),
+  title,description,
+  alternates:{canonical},
+  openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
+  twitter:{card:image?'summary_large_image':'summary',title,description,images:image?[{url:image,alt:data.title}]:[]},
+  robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
+ };
 }
 export default async function Detail({params}:{params:Promise<{slug:string}>}){
  const{slug}=await params;
