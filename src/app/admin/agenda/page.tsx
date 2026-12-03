@@ -11,6 +11,7 @@ export default function Events(){
  const[title,setTitle]=useState('');
  const[location,setLocation]=useState('');
  const[date,setDate]=useState('');
+ const[endDate,setEndDate]=useState('');
  const[description,setDescription]=useState('');
  const[coverImage,setCoverImage]=useState('');
  const[imageFile,setImageFile]=useState<File|null>(null);
@@ -28,11 +29,11 @@ export default function Events(){
  useEffect(()=>{load()},[]);
 
  function reset(){
-  setTitle('');setLocation('');setDate('');setDescription('');setCoverImage('');setImageFile(null);setImagePreview('');setEditingId(null);
+  setTitle('');setLocation('');setDate('');setEndDate('');setDescription('');setCoverImage('');setImageFile(null);setImagePreview('');setEditingId(null);
  }
  function edit(event:any){
   setEditingId(event.id);setTitle(event.title||'');setLocation(event.location||'');
-  setDate(localDate(event.starts_at));setDescription(event.description||'');
+  setDate(localDate(event.starts_at));setEndDate(localDate(event.ends_at));setDescription(event.description||'');
   setCoverImage(event.cover_image||'');setImageFile(null);setImagePreview(event.cover_image||'');
   setMsg('');
   window.scrollTo({top:0,behavior:'smooth'});
@@ -44,22 +45,33 @@ export default function Events(){
   const{data:{user}}=await supabase.auth.getUser();
   if(!user){setMsg('Sesi login berakhir. Silakan masuk kembali.');setBusy(false);return}
   let uploadedImage=coverImage;
+  let uploadedPath:string|null=null;
   if(imageFile){
    if(!ALLOWED_IMAGE_TYPES.includes(imageFile.type)){setMsg('Format gambar tidak didukung. Gunakan JPG, PNG, WEBP, atau GIF.');setBusy(false);return}
    if(imageFile.size>5*1024*1024){setMsg('Ukuran gambar maksimal 5 MB.');setBusy(false);return}
    const ext=(imageFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
    const path=user.id+'/agenda/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+   uploadedPath=path;
    const{error:uploadError}=await supabase.storage.from('komsi-media').upload(path,imageFile,{upsert:false,contentType:imageFile.type});
    if(uploadError){setMsg('Gagal mengunggah gambar: '+uploadError.message);setBusy(false);return}
    const{data:publicData}=supabase.storage.from('komsi-media').getPublicUrl(path);
    uploadedImage=publicData.publicUrl;
   }
-  const values={title:title.trim(),location:location.trim()||null,starts_at:date?new Date(date).toISOString():null,description:description.trim()||null,cover_image:uploadedImage||null};
+  const values={title:title.trim(),location:location.trim()||null,starts_at:date?new Date(date).toISOString():null,ends_at:endDate?new Date(endDate).toISOString():null,description:description.trim()||null,cover_image:uploadedImage||null};
   const result=editingId
    ? await supabase.from('events').update(values).eq('id',editingId)
    : await supabase.from('events').insert({...values,slug:slugify(title)+'-'+Date.now().toString().slice(-5),created_by:user.id,status:'draft'});
-  if(result.error)setMsg('Gagal menyimpan agenda: '+result.error.message);
-  else{setMsg(editingId?'Agenda berhasil diperbarui.':'Agenda disimpan sebagai draft.');reset();await load()}
+  if(result.error){
+   if(uploadedPath)await supabase.storage.from('komsi-media').remove([uploadedPath]);
+   setMsg('Gagal menyimpan agenda: '+result.error.message);
+  }else{
+   let notice=editingId?'Agenda berhasil diperbarui.':'Agenda disimpan sebagai draft.';
+   if(uploadedPath){
+    const{error:mediaError}=await supabase.from('media').insert({uploaded_by:user.id,file_path:uploadedPath,file_name:imageFile?.name||uploadedPath.split('/').pop()||'agenda-image',mime_type:imageFile?.type||null,size_bytes:imageFile?.size||null});
+    if(mediaError)notice+=' Gambar sudah terpasang, tetapi metadata pustaka media gagal disimpan: '+mediaError.message;
+   }
+   setMsg(notice);reset();await load()
+  }
   setBusy(false);
  }
  async function changeStatus(event:any,status:'draft'|'published'|'cancelled'){
@@ -83,6 +95,8 @@ export default function Events(){
    <input maxLength={180} placeholder="Lokasi" value={location} onChange={e=>setLocation(e.target.value)} style={field}/>
    <label style={{fontSize:13}}>Tanggal dan waktu kegiatan</label>
    <input type="datetime-local" value={date} onChange={e=>setDate(e.target.value)} style={field}/>
+   <label style={{fontSize:13}}>Waktu selesai (opsional)</label>
+   <input type="datetime-local" min={date||undefined} value={endDate} onChange={e=>setEndDate(e.target.value)} style={field}/>
    <label style={{display:'block',fontSize:13,marginTop:12}}>Gambar / poster agenda</label>
    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{const file=e.target.files?.[0]||null;setImageFile(file);setImagePreview(file?URL.createObjectURL(file):coverImage)}} style={field}/>
    <small className="muted">Format gambar umum, maksimal 5 MB. Gambar akan tampil di sorotan, daftar agenda, dan halaman detail.</small>
