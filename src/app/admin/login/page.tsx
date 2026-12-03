@@ -24,7 +24,7 @@ export default function Login(){
   const recoveryQuery=params.get('type')==='recovery';
   const tokenHash=params.get('token_hash');
   const confirmationUrl=params.get('confirmation_url');
-  if(tokenHash || confirmationUrl || (recoveryQuery && params.get('code'))){
+  if(tokenHash || confirmationUrl || params.get('code')){
    const target=new URL('/admin/accept-password-reset',window.location.origin);
    params.forEach((value,key)=>target.searchParams.set(key,value));
    window.location.replace(target.toString());
