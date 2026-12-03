@@ -18,13 +18,14 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\s+/g,' ').slice(0,160);
  const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
  const image=typeof data.featured_image==='string'&&/^https?:\/\//i.test(data.featured_image)?data.featured_image:null;
- const images=image?[{url:image,secureUrl:image,width:1200,height:630,alt:data.title}]:[];
+ const ogImage=image?new URL('/api/og/berita/'+encodeURIComponent(slug),siteUrl).toString():null;
+ const images=ogImage?[{url:ogImage,alt:data.title}]:[];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
   openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
-  twitter:{card:image?'summary_large_image':'summary',title,description,images:image?[{url:image,alt:data.title}]:[]},
+  twitter:{card:ogImage?'summary_large_image':'summary',title,description,images:ogImage?[ogImage]:[]},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
 }
