@@ -10,11 +10,9 @@ Undangan staf, konfirmasi email, dan reset password menggunakan satu layanan SMT
 4. Simpan sandi aplikasi secara pribadi. Jangan kirim melalui chat, masukkan ke GitHub, atau letakkan di frontend.
 5. Jika menu Sandi aplikasi tidak tersedia, jangan gunakan password utama Gmail. Periksa persyaratan akun Google atau pilih provider SMTP lain.
 
-Catatan: alamat Gmail ini akan terlihat sebagai pengirim email undangan dan reset. Gunakan alamat yang memang dikelola organisasi, bukan akun pribadi anggota.
-
 ## 2. Hubungkan Gmail ke Supabase Free
 
-Buka Supabase Dashboard proyek **BERITA KOMSI** → **Authentication** → **SMTP Settings** (lokasi menu dapat berbeda pada tampilan Dashboard), aktifkan **Enable Custom SMTP**, lalu isi:
+Buka Supabase Dashboard proyek BERITA KOMSI → Authentication → SMTP Settings, aktifkan Enable Custom SMTP, lalu isi:
 
 | Kolom Supabase | Nilai |
 |---|---|
@@ -25,44 +23,44 @@ Buka Supabase Dashboard proyek **BERITA KOMSI** → **Authentication** → **SMT
 | Username | Alamat Gmail lengkap yang sama |
 | Password | Sandi aplikasi Google, bukan password login Gmail |
 
-Simpan konfigurasi. Jangan menaruh sandi aplikasi di Vercel, environment variable `NEXT_PUBLIC_*`, source code, atau repository. Kredensial SMTP disimpan di pengaturan Supabase.
+Simpan konfigurasi. Jangan menaruh sandi aplikasi di Vercel, environment variable `NEXT_PUBLIC_*`, source code, atau repository.
 
-Alternatif koneksi TLS: host `smtp.gmail.com`, port `587`. Gunakan satu konfigurasi saja; mulai dengan port 465.
+## 3. URL autentikasi Supabase
 
-## 3. Atur URL autentikasi Supabase
-
-Pada Supabase → Authentication → URL Configuration:
-
+Pada Authentication → URL Configuration:
 - Site URL: `https://berita-komsi.vercel.app`
-- Redirect URLs izinkan `https://berita-komsi.vercel.app/admin/login` dan `https://berita-komsi.vercel.app/admin/reset-password`.
-- Tambahkan URL Preview hanya bila memang digunakan untuk pengujian.
+- Redirect URLs: `https://berita-komsi.vercel.app/admin/login` dan `https://berita-komsi.vercel.app/admin/reset-password`
+- Tambahkan URL preview hanya bila diperlukan untuk pengujian.
 
-Pada Vercel, environment variable `APP_URL` untuk Production/Preview diarahkan ke URL aplikasi yang sesuai. SMTP tidak perlu dikonfigurasi di Vercel.
+Edge Function menggunakan `APP_URL=https://berita-komsi.vercel.app` untuk redirect undangan. Pastikan URL tersebut sama persis dengan domain Production dan termasuk dalam Redirect URLs.
 
-## 4. Template email undangan dan reset
+## 4. Template undangan dan reset password
 
-- Authentication → Email Templates → **Invite user**: gunakan isi `supabase/templates/invite.html`.
-- Authentication → Email Templates → **Reset Password**: gunakan isi `supabase/templates/recovery.html`.
+Authentication → Email Templates → Invite user: gunakan isi `supabase/templates/invite.html`.
 
-Template memakai halaman perantara dengan tombol konfirmasi manual. Undangan diarahkan ke `/admin/accept-invitation`, sedangkan reset password diarahkan ke `/admin/accept-password-reset`. Pertahankan parameter `confirmation_url`; jangan menggantinya dengan tautan langsung `{{ .ConfirmationURL }}`, agar pemindai keamanan email tidak menghabiskan token sekali pakai sebelum penerima mengekliknya.
+Template undangan terbaru menggunakan `{{ .TokenHash }}` dan mengarahkan penerima ke:
+`/admin/accept-invitation?token_hash=...&type=invite`
+
+Halaman KOMSI kemudian memanggil `supabase.auth.verifyOtp({ token_hash, type: 'invite' })` hanya setelah penerima menekan tombol. Pola ini menghindari pemindai keamanan email yang membuka tautan GET secara otomatis dan menghabiskan token sekali pakai sebelum pengguna mengkliknya.
+
+Untuk Reset Password, gunakan `supabase/templates/recovery.html`. Alur reset menggunakan halaman perantara `/admin/accept-password-reset` dan `confirmation_url` agar link GET tidak dibuka sebelum tindakan pengguna.
+
+Catatan: undangan yang dikirim sebelum template terbaru dipasang tetap memakai format lama. Halaman penerimaan masih mendukung format `confirmation_url` lama; untuk token yang sudah kedaluwarsa atau pernah dipakai, admin harus mengirim undangan baru.
 
 ## 5. Alur email bersama
 
 - Undangan staf: Edge Function `invite-staff` memanggil `auth.admin.inviteUserByEmail`; Supabase Auth mengirim email melalui SMTP Gmail yang sama.
 - Reset password: halaman login memanggil `auth.resetPasswordForEmail`; Supabase Auth mengirim email melalui SMTP Gmail yang sama.
-- Konfirmasi email dan alur Auth lain juga menggunakan SMTP proyek.
+- Semua email Auth proyek menggunakan konfigurasi SMTP yang sama.
 
-Tidak perlu memasang SDK Gmail di browser atau mengirim email kedua dari Edge Function.
+## 6. Pengujian
 
-## 6. Batas dan pengujian
+1. Pastikan SMTP Gmail tersimpan di Supabase.
+2. Pastikan template Invite user menggunakan template terbaru di atas.
+3. Pastikan Redirect URLs memuat URL login Production.
+4. Kirim undangan baru ke alamat email yang dapat diakses. Jangan menguji dengan undangan lama yang mungkin sudah kedaluwarsa.
+5. Buka email, klik Terima undangan KOMSI, lalu klik tombol verifikasi pada halaman KOMSI.
+6. Setelah muncul pemberitahuan berhasil, login menggunakan email dan password awal yang ditetapkan admin.
+7. Uji Lupa Password secara terpisah.
 
-Akun Gmail personal memiliki batas pengiriman yang ditetapkan Google (hingga 500 pesan per hari pada dokumentasi Gmail), dan Google dapat menahan pesan yang terindikasi spam. Batas aktual dapat berubah; ini bukan jaminan deliverability.
-
-Setelah SMTP tersimpan:
-1. Kirim satu email uji ke alamat yang dapat diakses.
-2. Pastikan pesan masuk, termasuk memeriksa folder Spam.
-3. Uji undangan staf dan klik tombol konfirmasi satu kali.
-4. Uji **Lupa Password** dengan meminta tautan baru, klik tombol konfirmasi satu kali, lalu simpan password baru.
-5. Periksa Supabase Auth Logs jika terjadi kegagalan.
-
-Jangan menonaktifkan konfirmasi email hanya untuk menghindari batas SMTP. Jangan mengulang klik tautan lama karena token undangan/reset bersifat sekali pakai dan dapat kedaluwarsa.
+Jika gagal, periksa Authentication Logs di Supabase. Jangan menonaktifkan konfirmasi email untuk melewati masalah. Jangan membagikan App Password atau token undangan kepada siapa pun.
