@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
-type Props={title:string;url:string;version:string};
-export default function SocialShare({title,url,version}:Props){
+type Props={title:string;url:string;version?:string};
+export default function SocialShare({title,url,version='komsi-og-v4'}:Props){
  const[copied,setCopied]=useState(false);
  const shareUrl=url+(url.includes('?')?'&':'?')+'share='+encodeURIComponent(version||'komsi-og-v4');
  const encodedUrl=encodeURIComponent(shareUrl);
