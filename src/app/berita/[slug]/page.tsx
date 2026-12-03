@@ -8,8 +8,9 @@ import PublicFooter from '@/components/PublicFooter';
 import SocialShare from '@/components/SocialShare';
 import ArticleViewTracker from '@/components/ArticleViewTracker';
 
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
+export async function generateMetadata({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{[key:string]:string|string[]|undefined}>}){
  const{slug}=await params;
+ const search=await searchParams;
  const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app';
  if(!supabase)return {title:'Berita KOMSI',metadataBase:new URL(siteUrl)};
  const{data}=await supabase.from('articles').select('title,excerpt,featured_image,published_at').eq('slug',slug).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).maybeSingle();
@@ -17,16 +18,23 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const title=data.title+' | KOMSI';
  const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\s+/g,' ').slice(0,160);
  const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
-
- // Serve a generated same-origin preview image. This avoids crawler restrictions
- // on /api routes and differences between legacy media hosts.
- const image=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
- const images=[{url:image,alt:data.title,width:1200,height:630}];
+ // Keep the canonical article URL clean, but give social crawlers a distinct
+ // object URL for versioned share links so stale previews can be refreshed.
+ const shareToken=typeof search.share==='string'?search.share:null;
+ const socialUrl=shareToken?canonical+'?share='+encodeURIComponent(shareToken):canonical;
+ // Prefer the article's real public cover image. The same-origin OG renderer
+ // remains a fallback for legacy records with missing or invalid image URLs.
+ let image=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
+ try {
+  const source=new URL(String(data.featured_image||''),siteUrl);
+  if(source.protocol==='https:') image=source.toString();
+ } catch {}
+ const images=[{url:image,alt:data.title}];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
-  openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
+  openGraph:{type:'article',locale:'id_ID',title,description,url:socialUrl,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
   twitter:{card:image?'summary_large_image':'summary',title,description,images},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
