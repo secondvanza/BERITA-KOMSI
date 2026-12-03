@@ -8,8 +8,21 @@ import SocialShare from '@/components/SocialShare';
 
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
  const{slug}=await params;
+ const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app';
  const{data}=supabase?await supabase.from('events').select('title,description,cover_image').eq('slug',slug).eq('status','published').maybeSingle():{data:null};
- return {title:data?.title?data.title+' | Agenda KOMSI':'Agenda KOMSI',description:data?.description||'Informasi kegiatan KOMSI',openGraph:{title:data?.title||'Agenda KOMSI',description:data?.description||'Informasi kegiatan KOMSI',images:data?.cover_image?[data.cover_image]:[]}};
+ const title=data?.title?data.title+' | Agenda KOMSI':'Agenda KOMSI';
+ const description=(data?.description||'Informasi kegiatan KOMSI').replace(/\\s+/g,' ').slice(0,160);
+ const canonical=new URL('/agenda/'+encodeURIComponent(slug),siteUrl).toString();
+ const image=typeof data?.cover_image==='string'&&/^https?:\\/\\//i.test(data.cover_image)?data.cover_image:null;
+ const images=image?[{url:image,secureUrl:image,width:1200,height:630,alt:title}]:[];
+ return {
+  metadataBase:new URL(siteUrl),
+  title,description,
+  alternates:{canonical},
+  openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,siteName:'KOMSI NEWS'},
+  twitter:{card:image?'summary_large_image':'summary',title,description,images:image?[{url:image,alt:title}]:[]},
+  robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
+ };
 }
 export default async function AgendaDetail({params}:{params:Promise<{slug:string}>}){
  const{slug}=await params;
