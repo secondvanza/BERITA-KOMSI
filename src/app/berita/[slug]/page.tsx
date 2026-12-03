@@ -15,17 +15,26 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const{data}=await supabase.from('articles').select('title,excerpt,featured_image,published_at').eq('slug',slug).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).maybeSingle();
  if(!data)return {title:'Berita tidak ditemukan | KOMSI',metadataBase:new URL(siteUrl)};
  const title=data.title+' | KOMSI';
- const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\s+/g,' ').slice(0,160);
+ const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\\s+/g,' ').slice(0,160);
  const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
- const image=typeof data.featured_image==='string'&&/^https?:\/\//i.test(data.featured_image)?data.featured_image:null;
- const ogImage=image?new URL('/api/og/berita/'+encodeURIComponent(slug)+'?v='+encodeURIComponent(data.published_at||'1'),siteUrl).toString():null;
- const images=ogImage?[{url:ogImage,alt:data.title,width:1200,height:630}]:[];
+
+ // Use the original public image URL in social metadata. A same-origin proxy can
+ // return 404 for legacy media URLs or be blocked by social crawlers; all
+ // published KOMSI articles are expected to store a publicly reachable image.
+ let image:string|null=null;
+ if(typeof data.featured_image==='string'){
+  try{
+   const candidate=new URL(data.featured_image);
+   if(candidate.protocol==='https:')image=candidate.toString();
+  }catch{}
+ }
+ const images=image?[{url:image,alt:data.title,width:1200,height:630}]:[];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
   openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
-  twitter:{card:ogImage?'summary_large_image':'summary',title,description,images:ogImage?[{url:ogImage,alt:title,width:1200,height:630}] :[]},
+  twitter:{card:image?'summary_large_image':'summary',title,description,images},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
 }
