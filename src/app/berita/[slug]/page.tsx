@@ -22,13 +22,10 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  const shareUrl=new URL(canonical);
  if(typeof share==='string'&&/^komsi-[a-z0-9-]{1,180}$/i.test(share))shareUrl.searchParams.set('share',share);
  const imageProxy=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
- // Utamakan URL gambar asli yang sudah tersimpan di artikel agar crawler WhatsApp/Facebook
- // mengambil file gambar publik secara langsung; endpoint proxy menjadi fallback.
- const featuredImage=typeof data.featured_image==='string'&&data.featured_image.startsWith('https://')
-  ? data.featured_image : null;
- const images=featuredImage
-  ? [{url:featuredImage,alt:data.title}]
-  : [{url:imageProxy,alt:data.title}];
+ // Gunakan satu URL gambar dari domain website sendiri untuk semua artikel.
+ // Endpoint ini mengambil gambar publik dari Cloudinary maupun Supabase Storage,
+ // sehingga crawler sosial tidak perlu mengakses dua penyedia gambar yang berbeda.
+ const images=[{url:imageProxy,alt:data.title}];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
