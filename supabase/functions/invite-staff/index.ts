@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const appUrl = (Deno.env.get("APP_URL") || "https://berita-komsi.vercel.app").replace(/\/$/, "");
-  // Supabase Auth mengirim undangan melalui SMTP provider proyek (Resend).
+  // Supabase Auth mengirim undangan melalui SMTP provider yang dikonfigurasi pada proyek.
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     data: { full_name: fullName },
     redirectTo: `${appUrl}/admin/login?invitation=accepted`,
