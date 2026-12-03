@@ -22,14 +22,12 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  // object URL for versioned share links so stale previews can be refreshed.
  const shareToken=typeof search.share==='string'?search.share:null;
  const socialUrl=shareToken?canonical+'?share='+encodeURIComponent(shareToken):canonical;
- // Prefer the article's real public cover image. The same-origin OG renderer
- // remains a fallback for legacy records with missing or invalid image URLs.
- let image=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
- try {
-  const source=new URL(String(data.featured_image||''),siteUrl);
-  if(source.protocol==='https:') image=source.toString();
- } catch {}
- const images=[{url:image,alt:data.title}];
+ // Always use a same-origin, 1200x630 generated preview.
+ // This normalizes Supabase Storage and Cloudinary images for social crawlers,
+ // and keeps old, current, and future articles on the same predictable path.
+ const image=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl);
+ if(shareToken) image.searchParams.set('v',shareToken);
+ const images=[{url:image.toString(),alt:data.title,width:1200,height:630,type:'image/png'}];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
