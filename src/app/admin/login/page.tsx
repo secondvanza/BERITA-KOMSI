@@ -14,6 +14,7 @@ export default function Login(){
  useEffect(()=>{
   const params=new URLSearchParams(window.location.search);
   if(params.get('invitation')==='accepted')setNotice('Email berhasil dikonfirmasi. Silakan masuk menggunakan email dan password awal yang diberikan admin.');
+  if(params.get('password')==='updated')setNotice('Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru.');
  },[]);
 
  async function submit(e:React.FormEvent){
