@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: "Nama, email, atau peran tidak valid." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
   }
 
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName } });
+  const appUrl = (Deno.env.get("APP_URL") || "https://berita-komsi.vercel.app").replace(/\\/$/, "");\n  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {\n    data: { full_name: fullName },\n    redirectTo: `${appUrl}/admin/login?invitation=accepted`,\n  });
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
   if (data.user) {
     const { error: passwordError } = await admin.auth.admin.updateUserById(data.user.id, { password });
