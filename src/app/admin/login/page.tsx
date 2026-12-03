@@ -22,7 +22,7 @@ export default function Login(){
   if(!supabase){setError('Konfigurasi Supabase belum dipasang.');return}
   setBusy(true);setError('');setNotice('');
   if(recover){
-   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${window.location.origin}/admin/reset-password`});
+   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${window.location.origin}/admin/accept-password-reset`});
    setBusy(false);
    if(error)setError(error.message);
    else setNotice('Jika email terdaftar, tautan pemulihan kata sandi akan dikirim. Periksa kotak masuk dan folder spam.');
