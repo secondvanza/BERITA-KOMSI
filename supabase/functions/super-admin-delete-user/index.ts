@@ -77,5 +77,15 @@ Deno.serve(async (req: Request) => {
   const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
   if (deleteError) return json({ error: "Gagal menghapus akun: " + deleteError.message }, 400);
 
-  return json({ ok: true, message: "Pengguna berhasil dihapus permanen." });
+  // profiles.id has no cascading foreign key to auth.users; clean it explicitly.
+  const { error: profileDeleteError } = await admin.from("profiles").delete().eq("id", targetId);
+  if (profileDeleteError) {
+    console.error("Auth user deleted but profile cleanup failed:", profileDeleteError);
+    return json({
+      ok: true,
+      warning: "Akun login telah dihapus, tetapi data profil belum berhasil dibersihkan. Muat ulang daftar dan hubungi pengelola jika profil masih muncul.",
+    }, 200);
+  }
+
+  return json({ ok: true, message: "Pengguna dan profil berhasil dihapus permanen." });
 });
