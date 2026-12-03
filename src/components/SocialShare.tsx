@@ -3,10 +3,11 @@ import {useState} from 'react';
 type Props={title:string;url:string};
 export default function SocialShare({title,url}:Props){
  const[copied,setCopied]=useState(false);
- const encodedUrl=encodeURIComponent(url);
+ const shareUrl=url+(url.includes('?')?'&':'?')+'share=komsi-20261203';
+ const encodedUrl=encodeURIComponent(shareUrl);
  const encodedTitle=encodeURIComponent(title);
- async function copyLink(){try{await navigator.clipboard.writeText(url);setCopied(true);window.setTimeout(()=>setCopied(false),2200);}catch{window.prompt('Salin tautan ini:',url);}}
- async function share(){if(navigator.share){try{await navigator.share({title,url});return;}catch(error){if(error instanceof Error&&error.name==='AbortError')return;}}await copyLink();}
+ async function copyLink(){try{await navigator.clipboard.writeText(shareUrl);setCopied(true);window.setTimeout(()=>setCopied(false),2200);}catch{window.prompt('Salin tautan ini:',shareUrl);}}
+ async function share(){if(navigator.share){try{await navigator.share({title,url:shareUrl});return;}catch(error){if(error instanceof Error&&error.name==='AbortError')return;}}await copyLink();}
  const linkStyle={display:'inline-flex',alignItems:'center',gap:6,border:'1px solid #e5e7eb',borderRadius:999,padding:'8px 12px',fontSize:13,fontWeight:700,color:'#333',background:'#fff'};
  return <section aria-label="Bagikan konten" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',margin:'22px 0 28px'}}>
   <strong style={{fontSize:13,marginRight:4}}>Bagikan:</strong>
