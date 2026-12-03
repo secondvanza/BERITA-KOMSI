@@ -1,92 +1,68 @@
-# Konfigurasi email undangan KOMSI
+# Konfigurasi email undangan dan reset password KOMSI
 
-File `invite.html` adalah template untuk Supabase Authentication → Email Templates → Invite user.
+Undangan staf, konfirmasi email, dan reset password menggunakan satu layanan SMTP yang dikonfigurasi pada Supabase Auth. Untuk mempertahankan proyek 100% gratis tanpa domain khusus, gunakan akun Gmail gratis khusus KOMSI.
 
-1. Buka Supabase Dashboard → Authentication → Email Templates → Invite user.
-2. Ganti isi template undangan dengan isi file `supabase/templates/invite.html` dari branch pengembangan ini.
-3. Simpan template.
-4. Pastikan Authentication → URL Configuration memiliki Site URL `https://berita-komsi.vercel.app` dan Redirect URLs yang mengizinkan `https://berita-komsi.vercel.app/admin/login`.
-5. Pada Vercel, tambahkan environment variable `APP_URL=https://berita-komsi.vercel.app` untuk Production dan Preview bila diperlukan, lalu redeploy Preview setelah perubahan kode.
+## 1. Siapkan Gmail untuk SMTP
 
-**Penting:** Template harus menggunakan halaman perantara `/admin/accept-invitation` dan parameter `confirmation_url`. Jangan menggantinya kembali dengan tautan langsung `{{ .ConfirmationURL }}`, karena pemindai keamanan email dapat membuka tautan sekali pakai sebelum penerima mengekliknya.
+1. Buat atau pilih satu akun Gmail khusus untuk pengiriman email KOMSI.
+2. Aktifkan Verifikasi 2 Langkah pada akun Google tersebut.
+3. Buka pengaturan Akun Google → Keamanan → Sandi aplikasi (App passwords), lalu buat sandi aplikasi untuk email.
+4. Simpan sandi aplikasi secara pribadi. Jangan kirim melalui chat, masukkan ke GitHub, atau letakkan di frontend.
+5. Jika menu Sandi aplikasi tidak tersedia, jangan gunakan password utama Gmail. Periksa persyaratan akun Google atau pilih provider SMTP lain.
 
+Catatan: alamat Gmail ini akan terlihat sebagai pengirim email undangan dan reset. Gunakan alamat yang memang dikelola organisasi, bukan akun pribadi anggota.
 
-## Konfigurasi email reset password
+## 2. Hubungkan Gmail ke Supabase Free
 
-File `supabase/templates/recovery.html` adalah template untuk Supabase Authentication → Email Templates → Reset Password.
-
-1. Buka Supabase Dashboard → Authentication → Email Templates → Reset Password.
-2. Ganti isi template Reset Password dengan isi file `supabase/templates/recovery.html` dari branch pengembangan ini, lalu simpan.
-3. Di Authentication → URL Configuration, pastikan Site URL adalah `https://berita-komsi.vercel.app` dan Redirect URLs mengizinkan `https://berita-komsi.vercel.app/admin/reset-password`.
-4. Pada halaman login KOMSI, gunakan **Lupa password?** dan kirim permintaan reset baru. Tautan lama yang sudah pernah diklik tidak dapat digunakan kembali.
-
-**Penting:** Template reset harus mengarah ke halaman perantara `/admin/accept-password-reset` dengan parameter `confirmation_url`. Jangan gunakan tautan `{{ .ConfirmationURL }}` secara langsung, agar pemindai keamanan email tidak menghabiskan token reset sebelum pengguna mengeklik tombol konfirmasi.
-
-
-## Menggunakan Resend sebagai SMTP bersama
-
-Undangan staf, konfirmasi email, dan reset password dikirim oleh Supabase Auth melalui satu provider SMTP: **Resend**. Kode aplikasi tidak menyimpan API key Resend; kredensial hanya disimpan pada pengaturan SMTP Supabase.
-
-### 1. Siapkan Resend
-
-1. Buat/masuk ke akun di https://resend.com/.
-2. Buka **Domains** dan tambahkan domain yang benar-benar kamu miliki serta bisa kamu ubah DNS-nya.
-3. Tambahkan record DNS yang diberikan Resend (SPF dan DKIM, serta DMARC bila disediakan/disarankan).
-4. Tunggu hingga domain berstatus **Verified**.
-5. Buka **API Keys**, buat API key untuk SMTP, lalu simpan secara rahasia. Jangan kirim API key melalui chat, GitHub, atau frontend.
-
-Catatan: `onboarding@resend.dev` hanya cocok untuk uji coba terbatas. Untuk mengirim undangan/reset ke alamat staf lain, gunakan alamat pengirim dari domain milik sendiri yang sudah diverifikasi. Subdomain `berita-komsi.vercel.app` bukan domain DNS milik kita sehingga tidak dapat diverifikasi di Resend.
-
-### 2. Hubungkan Resend ke Supabase Free
-
-Buka Supabase Dashboard proyek **BERITA KOMSI** → **Authentication** → **SMTP Settings** (pada sebagian tampilan: Project Settings → Authentication → SMTP Settings), lalu aktifkan **Enable Custom SMTP**.
-
-Isi:
+Buka Supabase Dashboard proyek **BERITA KOMSI** → **Authentication** → **SMTP Settings** (lokasi menu dapat berbeda pada tampilan Dashboard), aktifkan **Enable Custom SMTP**, lalu isi:
 
 | Kolom Supabase | Nilai |
 |---|---|
-| Sender email | alamat pengirim dari domain Verified, misalnya `noreply@domain-milikmu.id` |
+| Sender email | Alamat Gmail khusus KOMSI |
 | Sender name | `Portal Berita KOMSI` |
-| Host | `smtp.resend.com` |
+| Host | `smtp.gmail.com` |
 | Port | `465` |
-| Username | `resend` |
-| Password | API key Resend (`re_...`) |
+| Username | Alamat Gmail lengkap yang sama |
+| Password | Sandi aplikasi Google, bukan password login Gmail |
 
-Simpan. Jangan masukkan API key ke environment variable `NEXT_PUBLIC_*`, source code, atau repository.
+Simpan konfigurasi. Jangan menaruh sandi aplikasi di Vercel, environment variable `NEXT_PUBLIC_*`, source code, atau repository. Kredensial SMTP disimpan di pengaturan Supabase.
 
-### 3. Atur URL autentikasi
+Alternatif koneksi TLS: host `smtp.gmail.com`, port `587`. Gunakan satu konfigurasi saja; mulai dengan port 465.
+
+## 3. Atur URL autentikasi Supabase
 
 Pada Supabase → Authentication → URL Configuration:
 
 - Site URL: `https://berita-komsi.vercel.app`
 - Redirect URLs izinkan `https://berita-komsi.vercel.app/admin/login` dan `https://berita-komsi.vercel.app/admin/reset-password`.
-- Tambahkan URL preview hanya bila memang dipakai untuk pengujian.
+- Tambahkan URL Preview hanya bila memang digunakan untuk pengujian.
 
-Pada Vercel, environment variable `APP_URL` untuk Preview/Production diarahkan ke URL aplikasi yang sesuai. Kredensial SMTP tidak perlu disimpan di Vercel karena pengiriman email autentikasi ditangani Supabase Auth.
+Pada Vercel, environment variable `APP_URL` untuk Production/Preview diarahkan ke URL aplikasi yang sesuai. SMTP tidak perlu dikonfigurasi di Vercel.
 
-### 4. Pasang template setelah Custom SMTP aktif
+## 4. Template email undangan dan reset
 
 - Authentication → Email Templates → **Invite user**: gunakan isi `supabase/templates/invite.html`.
 - Authentication → Email Templates → **Reset Password**: gunakan isi `supabase/templates/recovery.html`.
 
-Kedua template menggunakan halaman perantara dengan tombol konfirmasi manual. Jangan mengganti tautan perantara dengan tautan langsung `{{ .ConfirmationURL }}`, karena pemindai keamanan email dapat membuka token sekali pakai sebelum penerima mengekliknya.
+Template memakai halaman perantara dengan tombol konfirmasi manual. Undangan diarahkan ke `/admin/accept-invitation`, sedangkan reset password diarahkan ke `/admin/accept-password-reset`. Pertahankan parameter `confirmation_url`; jangan menggantinya dengan tautan langsung `{{ .ConfirmationURL }}`, agar pemindai keamanan email tidak menghabiskan token sekali pakai sebelum penerima mengekliknya.
 
-### 5. Alur email bersama
+## 5. Alur email bersama
 
-- Undangan staf: Edge Function `invite-staff` memanggil `auth.admin.inviteUserByEmail`; Supabase Auth mengirim email melalui SMTP Resend proyek.
-- Reset password: halaman login memanggil `auth.resetPasswordForEmail`; Supabase Auth mengirim email melalui SMTP Resend yang sama.
-- Konfirmasi email dan alur Auth lainnya juga menggunakan SMTP proyek.
+- Undangan staf: Edge Function `invite-staff` memanggil `auth.admin.inviteUserByEmail`; Supabase Auth mengirim email melalui SMTP Gmail yang sama.
+- Reset password: halaman login memanggil `auth.resetPasswordForEmail`; Supabase Auth mengirim email melalui SMTP Gmail yang sama.
+- Konfirmasi email dan alur Auth lain juga menggunakan SMTP proyek.
 
-Tidak perlu memasang SDK Resend di browser atau menyimpan API key Resend pada aplikasi. Edge Function undangan tidak mengirim email kedua secara terpisah.
+Tidak perlu memasang SDK Gmail di browser atau mengirim email kedua dari Edge Function.
 
-### 6. Batas dan pengujian
+## 6. Batas dan pengujian
 
-Paket gratis Resend saat ini mencakup 3.000 email per bulan dan 100 email per hari. Kuota dapat berubah; periksa halaman harga Resend.
+Akun Gmail personal memiliki batas pengiriman yang ditetapkan Google (hingga 500 pesan per hari pada dokumentasi Gmail), dan Google dapat menahan pesan yang terindikasi spam. Batas aktual dapat berubah; ini bukan jaminan deliverability.
 
 Setelah SMTP tersimpan:
-1. Kirim satu email uji dan periksa statusnya pada Resend → Emails.
-2. Uji undangan ke alamat staf yang dapat diakses.
-3. Klik tombol konfirmasi undangan satu kali, lalu masuk.
-4. Uji Lupa Password dengan meminta tautan baru, klik tombol konfirmasi satu kali, lalu simpan password baru.
+1. Kirim satu email uji ke alamat yang dapat diakses.
+2. Pastikan pesan masuk, termasuk memeriksa folder Spam.
+3. Uji undangan staf dan klik tombol konfirmasi satu kali.
+4. Uji **Lupa Password** dengan meminta tautan baru, klik tombol konfirmasi satu kali, lalu simpan password baru.
+5. Periksa Supabase Auth Logs jika terjadi kegagalan.
 
-Jangan menguji berulang kali dalam waktu singkat. Periksa log Auth Supabase dan status email Resend bila pengiriman gagal.
+Jangan menonaktifkan konfirmasi email hanya untuk menghindari batas SMTP. Jangan mengulang klik tautan lama karena token undangan/reset bersifat sekali pakai dan dapat kedaluwarsa.
