@@ -32,6 +32,7 @@ export default function ResetPassword() {
 
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const query = new URLSearchParams(window.location.search);
+    const verifiedRedirect = query.get('verified') === '1';
     const authError = hash.get('error_description') || query.get('error_description');
     if (authError) {
       setError('Tautan reset tidak dapat digunakan atau sudah kedaluwarsa. Minta tautan reset yang baru dari halaman login.');
@@ -42,7 +43,7 @@ export default function ResetPassword() {
       supabase.auth.getSession().then(({ data, error: sessionError }) => {
         if (!alive) return;
         if (sessionError) setError('Sesi pemulihan tidak dapat diverifikasi. Minta tautan reset yang baru.');
-        if (data.session && hash.get('type') === 'recovery') {
+        if (data.session && (hash.get('type') === 'recovery' || verifiedRedirect)) {
           if (recoveryTimeout) window.clearTimeout(recoveryTimeout);
           setReady(true);
           setError('');
