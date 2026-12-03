@@ -9,7 +9,7 @@ const nav=[['Dashboard','/admin/dashboard',LayoutDashboard],['Berita','/admin/be
 const publicPaths=['/admin/login','/admin/reset-password'];
 function canAccessAdminPath(role:string,path:string){
  if(['super_admin','admin'].includes(role))return true;
- if(path==='/admin/pengguna'||path==='/admin/pengaturan')return false;
+ if(path==='/admin/pengguna'||path.startsWith('/admin/pengguna/')||path==='/admin/pengaturan'||path.startsWith('/admin/pengaturan/'))return false;
  if(role==='journalist')return ['/admin/dashboard','/admin/berita','/admin/media','/admin/revisi'].some(root=>path===root||path.startsWith(root+'/'));
  if(role==='editor'||role==='editor_in_chief')return true;
  return false;
@@ -30,16 +30,16 @@ export default function AdminShell({children}:{children:React.ReactNode}){
   setChecking(true);
   const verify=async()=>{
    if(!supabase){router.replace('/admin/login');return}
-   const {data:{session}}=await supabase.auth.getSession();
-   if(!session){router.replace('/admin/login');return}
-   const {data:profile,error}=await supabase.from('profiles').select('full_name,role,is_active').eq('id',session.user.id).maybeSingle();
+   const {data:{user},error:userError}=await supabase.auth.getUser();
+   if(userError||!user){router.replace('/admin/login');return}
+   const {data:profile,error}=await supabase.from('profiles').select('full_name,role,is_active').eq('id',user.id).maybeSingle();
    if(!alive)return;
    if(error||!profile||!profile.is_active||!['super_admin','admin','editor','editor_in_chief','journalist'].includes(profile.role||'')){
     await supabase.auth.signOut();
     router.replace('/admin/login');
     return;
    }
-   setName(profile.full_name||session.user.email||'Redaksi KOMSI');
+   setName(profile.full_name||user.email||'Redaksi KOMSI');
    setRole(profile.role||'');
    setChecking(false);
   };

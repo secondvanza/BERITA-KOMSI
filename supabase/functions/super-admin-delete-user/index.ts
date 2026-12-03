@@ -5,11 +5,24 @@ const allowedOrigins = new Set([
   "https://berita-komsi-komsi.vercel.app",
   "http://localhost:3000",
 ]);
+const isAllowedOrigin = (value: string) =>
+  allowedOrigins.has(value) ||
+  /^https:\/\/berita-komsi-[a-z0-9-]+-komsi\.vercel\.app$/.test(value);
+const origin = (req: Request) => req.headers.get("Origin") || "";
+const corsFor = (req: Request) => {
+  const requestOrigin = origin(req);
+  return {
+    "Access-Control-Allow-Origin": isAllowedOrigin(requestOrigin) ? requestOrigin : "https://berita-komsi.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+};
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   const cors = {
-    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://berita-komsi.vercel.app",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "https://berita-komsi.vercel.app",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
@@ -18,9 +31,10 @@ Deno.serve(async (req: Request) => {
     new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin tidak diizinkan." }, 403);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin tidak diizinkan." }, 403);
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  try {
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -64,5 +78,12 @@ Deno.serve(async (req: Request) => {
   const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
   if (deleteError) return json({ error: "Gagal menghapus akun: " + deleteError.message }, 400);
 
-  return json({ ok: true, message: "Pengguna berhasil dihapus permanen." });
+  // profiles.id references auth.users with ON DELETE CASCADE,
+  // so deleting the Auth user also removes its profile atomically.
+
+  return json({ ok: true, message: "Pengguna dan profil berhasil dihapus permanen." });
+  } catch (error) {
+    console.error("Unexpected error in super-admin-delete-user:", error);
+    return json({ error: "Terjadi kesalahan server saat menghapus pengguna. Periksa log Edge Function." }, 500);
+  }
 });

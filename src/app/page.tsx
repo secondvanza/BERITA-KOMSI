@@ -13,7 +13,7 @@ export default async function Home(){
  const [{data:articles},{data:categories},{data:events}]=supabase?await Promise.all([
   supabase.from('articles').select('id,title,slug,excerpt,featured_image,published_at,categories(name,slug)').eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(7),
   supabase.from('categories').select('id,name,slug').order('sort_order',{ascending:true}).limit(12),
-  supabase.from('events').select('id,title,slug,location,starts_at,ends_at,description,cover_image').eq('status','published').gte('starts_at',new Date().toISOString()).order('starts_at',{ascending:true}).limit(3)
+  supabase.from('events').select('id,title,slug,location,starts_at,ends_at,description,cover_image').eq('status','published').or('starts_at.gte.'+new Date().toISOString()+',starts_at.is.null,ends_at.gte.'+new Date().toISOString()).order('starts_at',{ascending:true,nullsFirst:false}).limit(3)
  ]):[{data:[]},{data:[]},{data:[]}];
  const news=(articles||[]) as Article[];const hero=news[0];const upcoming=events||[];
  return <><PublicHeader/><main className="container" style={{paddingTop:34,paddingBottom:70}}>
