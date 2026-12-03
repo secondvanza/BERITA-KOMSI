@@ -51,8 +51,9 @@ export default function Users(){
   if(!window.confirm(`Hapus akun ${label}? Tindakan ini permanen dan tidak dapat dibatalkan.`))return;
   setMsg('Menghapus pengguna…');
   const{data,error}=await supabase.functions.invoke('super-admin-delete-user',{body:{target_user_id:target.id}});
-  if(error){setMsg(await functionErrorMessage(error));return}if(data?.error){setMsg(data.error);return}
-  setMsg(data?.message||'Pengguna berhasil dihapus.');
+  if(error){setMsg(await functionErrorMessage(error));await load();return}
+  if(data?.error){setMsg(data.error);await load();return}
+  setMsg(data?.warning||data?.message||'Pengguna berhasil dihapus.');
   await load();
  }
  async function changeActive(target:any,value:boolean){
