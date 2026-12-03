@@ -18,17 +18,10 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\\s+/g,' ').slice(0,160);
  const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
 
- // Use the original public image URL in social metadata. A same-origin proxy can
- // return 404 for legacy media URLs or be blocked by social crawlers; all
- // published KOMSI articles are expected to store a publicly reachable image.
- let image:string|null=null;
- if(typeof data.featured_image==='string'){
-  try{
-   const candidate=new URL(data.featured_image);
-   if(candidate.protocol==='https:')image=candidate.toString();
-  }catch{}
- }
- const images=image?[{url:image,alt:data.title,width:1200,height:630}]:[];
+ // Serve a generated same-origin preview image. This avoids crawler restrictions
+ // on /api routes and differences between legacy media hosts.
+ const image=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
+ const images=[{url:image,alt:data.title,width:1200,height:630}];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
