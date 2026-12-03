@@ -22,7 +22,7 @@ const corsFor = (req: Request) => {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   const cors = {
-    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://berita-komsi.vercel.app",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "https://berita-komsi.vercel.app",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
