@@ -13,8 +13,26 @@ export default function Login(){
  const router=useRouter();
  useEffect(()=>{
   const params=new URLSearchParams(window.location.search);
+  const hash=new URLSearchParams(window.location.hash.replace(/^#/,''));
   if(params.get('invitation')==='accepted')setNotice('Email berhasil dikonfirmasi. Silakan masuk menggunakan email dan password awal yang diberikan admin.');
   if(params.get('password')==='updated')setNotice('Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru.');
+
+  // Some Supabase recovery templates or older Site URL settings send the
+  // verified recovery callback to /admin/login. Recover it here as a safe
+  // compatibility fallback instead of silently showing the login form.
+  const recoveryHash=hash.get('type')==='recovery' && !!hash.get('access_token');
+  const recoveryQuery=params.get('type')==='recovery';
+  const tokenHash=params.get('token_hash');
+  const confirmationUrl=params.get('confirmation_url');
+  if(tokenHash || confirmationUrl || (recoveryQuery && params.get('code'))){
+   const target=new URL('/admin/accept-password-reset',window.location.origin);
+   params.forEach((value,key)=>target.searchParams.set(key,value));
+   window.location.replace(target.toString());
+   return;
+  }
+  if(recoveryHash){
+   window.location.replace('/admin/reset-password?verified=1'+window.location.hash);
+  }
  },[]);
 
  async function submit(e:React.FormEvent){
