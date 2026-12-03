@@ -11,16 +11,26 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app';
  const{data}=supabase?await supabase.from('events').select('title,description,cover_image').eq('slug',slug).eq('status','published').maybeSingle():{data:null};
  const title=data?.title?data.title+' | Agenda KOMSI':'Agenda KOMSI';
- const description=(data?.description||'Informasi kegiatan KOMSI').replace(/\s+/g,' ').slice(0,160);
+ const description=(data?.description||'Informasi kegiatan KOMSI').replace(/\\s+/g,' ').slice(0,160);
  const canonical=new URL('/agenda/'+encodeURIComponent(slug),siteUrl).toString();
- const image=typeof data?.cover_image==='string'&&/^https?:\/\//i.test(data.cover_image)?data.cover_image:null;
- const images=image?[{url:image,secureUrl:image,width:1200,height:630,alt:title}]:[];
+ const image=typeof data?.cover_image==='string'&&/^https?:\\/\\//i.test(data.cover_image)?data.cover_image:null;
+ let previewImage=image;
+ if(image&&process.env.NEXT_PUBLIC_SUPABASE_URL){
+  try{
+   const source=new URL(image);
+   const storageOrigin=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin;
+   if(source.origin===storageOrigin&&source.pathname.startsWith('/storage/v1/object/public/komsi-media/')){
+    previewImage=new URL('/api/og/agenda/'+encodeURIComponent(slug),siteUrl).toString();
+   }
+  }catch{}
+ }
+ const images=previewImage?[{url:previewImage,alt:title}]:[];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
   openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,siteName:'KOMSI NEWS'},
-  twitter:{card:image?'summary_large_image':'summary',title,description,images:image?[{url:image,alt:title}]:[]},
+  twitter:{card:previewImage?'summary_large_image':'summary',title,description,images:previewImage?[previewImage]:[]},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
 }
