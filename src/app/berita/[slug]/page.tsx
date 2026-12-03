@@ -21,11 +21,12 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  // Open Graph identity so social crawlers do not merge its preview with an older cache.
  const shareUrl=new URL(canonical);
  if(typeof share==='string'&&/^komsi-[a-z0-9-]{1,180}$/i.test(share))shareUrl.searchParams.set('share',share);
- const imageProxy=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
- // Gunakan satu URL gambar dari domain website sendiri untuk semua artikel.
- // Endpoint ini mengambil gambar publik dari Cloudinary maupun Supabase Storage,
- // sehingga crawler sosial tidak perlu mengakses dua penyedia gambar yang berbeda.
- const images=[{url:imageProxy,alt:data.title}];
+ // Gunakan URL foto utama yang benar-benar dipakai pada berita.
+ // Crawler WhatsApp/Facebook mengambil file gambar publik secara langsung,
+ // tanpa melewati route server tambahan yang bisa gagal atau diblokir crawler.
+ const images=data.featured_image
+  ? [{url:data.featured_image,alt:data.title}]
+  : [];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
