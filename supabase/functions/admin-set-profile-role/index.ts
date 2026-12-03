@@ -5,11 +5,14 @@ const allowedOrigins = new Set([
   "https://berita-komsi-komsi.vercel.app",
   "http://localhost:3000",
 ]);
+const isAllowedOrigin = (value: string) =>
+  allowedOrigins.has(value) ||
+  /^https:\/\/berita-komsi-[a-z0-9-]+-komsi\.vercel\.app$/.test(value);
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   const cors = {
-    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://berita-komsi.vercel.app",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "https://berita-komsi.vercel.app",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
@@ -23,7 +26,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const originAllowed = !origin || allowedOrigins.has(origin);
+  const originAllowed = !origin || isAllowedOrigin(origin);
   if (!originAllowed) return json({ error: "Origin tidak diizinkan." }, 403);
 
   const url = Deno.env.get("SUPABASE_URL");
