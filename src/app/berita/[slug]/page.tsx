@@ -8,9 +8,8 @@ import PublicFooter from '@/components/PublicFooter';
 import SocialShare from '@/components/SocialShare';
 import ArticleViewTracker from '@/components/ArticleViewTracker';
 
-export async function generateMetadata({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<{[key:string]:string|string[]|undefined}>}){
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
  const{slug}=await params;
- const search=await searchParams;
  const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app';
  if(!supabase)return {title:'Berita KOMSI',metadataBase:new URL(siteUrl)};
  const{data}=await supabase.from('articles').select('title,excerpt,featured_image,published_at').eq('slug',slug).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).maybeSingle();
@@ -18,21 +17,13 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  const title=data.title+' | KOMSI';
  const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\s+/g,' ').slice(0,160);
  const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
- // Keep the canonical article URL clean, but give social crawlers a distinct
- // object URL for versioned share links so stale previews can be refreshed.
- const shareToken=typeof search.share==='string'?search.share:null;
- const socialUrl=shareToken?canonical+'?share='+encodeURIComponent(shareToken):canonical;
- // Always use a same-origin, 1200x630 generated preview.
- // This normalizes Supabase Storage and Cloudinary images for social crawlers,
- // and keeps old, current, and future articles on the same predictable path.
  const image=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl);
- if(shareToken) image.searchParams.set('v',shareToken);
  const images=[{url:image.toString(),alt:data.title,width:1200,height:630,type:'image/png'}];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
-  openGraph:{type:'article',locale:'id_ID',title,description,url:socialUrl,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
+  openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
   twitter:{card:image?'summary_large_image':'summary',title,description,images},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
@@ -55,7 +46,7 @@ export default async function Detail({params}:{params:Promise<{slug:string}>}){
   <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
   <h1 style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
-  <SocialShare title={a.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+a.slug} version={[a.published_at||'',a.featured_image||''].join('|')}/>
+  <SocialShare title={a.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+a.slug}/>
   {a.featured_image&&<img src={a.featured_image} alt={a.title} style={{width:'100%',height:'auto',maxHeight:520,objectFit:'cover',borderRadius:12,margin:'22px 0'}}/>}
   {a.excerpt&&<p style={{fontSize:19,lineHeight:1.7,fontWeight:600}}>{a.excerpt}</p>}
   {!!tagLinks.length&&<nav aria-label="Tag berita" style={{display:'flex',gap:8,flexWrap:'wrap',margin:'18px 0 24px'}}>{tagLinks.map((item:any)=><a key={item.tags?.slug||item.tags?.name} href={'/tag/'+item.tags?.slug} style={{border:'1px solid #e5e7eb',borderRadius:999,padding:'5px 12px',fontSize:13,color:'#b91c2c',textDecoration:'none'}}>#{item.tags?.name}</a>)}</nav>}
