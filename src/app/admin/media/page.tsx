@@ -75,10 +75,11 @@ export default function Media(){
   const[{data:articleRefs,error:articleRefError},{data:eventRefs,error:eventRefError},{data:logoRef,error:logoRefError}]=await Promise.all([
    supabase.from('articles').select('id').in('featured_image',[publicUrl,m.file_path]).limit(1),
    supabase.from('events').select('id').in('cover_image',[publicUrl,m.file_path]).limit(1),
-   supabase.from('site_settings').select('key').eq('key','logo_url').eq('value',publicUrl).limit(1)
+   supabase.from('site_settings').select('value').eq('key','logo_url').limit(1)
   ]);
   if(articleRefError||eventRefError||logoRefError){setMsg('Tidak dapat memeriksa penggunaan media. File tidak dihapus demi keamanan.');return}
-  if(articleRefs?.length||eventRefs?.length||logoRef?.length){setMsg('Media masih digunakan oleh berita, agenda, atau logo website. Ganti gambar yang menggunakannya sebelum menghapus file.');return}
+  const logoInUse=(logoRef||[]).some((setting:any)=>setting.value===publicUrl);
+  if(articleRefs?.length||eventRefs?.length||logoInUse){setMsg('Media masih digunakan oleh berita, agenda, atau logo website. Ganti gambar yang menggunakannya sebelum menghapus file.');return}
   const{error:storageError}=await supabase.storage.from('komsi-media').remove([m.file_path]);
   if(storageError){setMsg('File tidak dapat dihapus: '+storageError.message);return}
   const{error}=await supabase.from('media').delete().eq('id',m.id);
