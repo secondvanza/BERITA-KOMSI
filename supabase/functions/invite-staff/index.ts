@@ -25,9 +25,11 @@ Deno.serve(async (req: Request) => {
   if (origin(req) && !isAllowedOrigin(origin(req))) return new Response(JSON.stringify({ error: "Origin tidak diizinkan." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...cors, "Content-Type": "application/json" } });
 
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  try {
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anonKey || !serviceKey) return new Response(JSON.stringify({ error: "Konfigurasi server belum lengkap." }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
   const authHeader = req.headers.get("Authorization") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
   if (!token) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
@@ -65,4 +67,8 @@ Deno.serve(async (req: Request) => {
     }
   }
   return new Response(JSON.stringify({ ok: true, message: "Undangan berhasil dikirim." }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+  } catch (error) {
+    console.error("Unexpected error in invite-staff:", error);
+    return new Response(JSON.stringify({ error: "Terjadi kesalahan server saat mengundang pengguna. Periksa log Edge Function." }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
 });
