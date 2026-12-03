@@ -28,7 +28,7 @@ export default function Articles(){
    setLoading(true);setMessage('');
    let query=supabase.from('articles').select('id,title,slug,status,created_at,categories(name)',{count:'exact'}).order('created_at',{ascending:false});
    if(status!=='all')query=query.eq('status',status);
-   if(q.trim())query=query.ilike('title','%'+q.trim().replace(/[%_]/g,'\\$&')+'%');
+   if(q.trim())query=query.ilike('title','%'+q.trim()+'%');
    const{data,error,count}=await query.range((page-1)*pageSize,page*pageSize-1);
    if(!active)return;
    if(error){setMessage('Gagal memuat berita: '+error.message);setItems([]);setTotal(0)}
@@ -39,13 +39,12 @@ export default function Articles(){
  },[page,q,status]);
 
  const pageCount=Math.max(1,Math.ceil(total/pageSize));
- async function reload(){setPage(1);setQ(value=>value);setStatus(value=>value)}
  async function remove(id:string){
   if(!['super_admin','admin','editor_in_chief'].includes(role)){setMessage('Hak akses tidak mencukupi untuk menghapus berita.');return}
   if(!confirm('Hapus berita ini secara permanen?'))return;
   const{error}=await supabase!.from('articles').delete().eq('id',id);
   if(error){setMessage('Gagal menghapus berita: '+error.message);return}
-  setMessage('Berita berhasil dihapus.');setPage(p=>Math.max(1,p-(items.length===1&&p>1?1:0)));
+  setMessage('Berita berhasil dihapus.');setTotal(n=>Math.max(0,n-1));setPage(p=>Math.max(1,p-(items.length===1&&p>1?1:0)));
   window.setTimeout(()=>setMessage(''),2500);
  }
  async function publish(id:string){
@@ -53,7 +52,8 @@ export default function Articles(){
   const{error}=await supabase!.from('articles').update({status:'published',published_at:new Date().toISOString(),scheduled_at:null}).eq('id',id);
   if(error){setMessage('Gagal menerbitkan berita: '+error.message);return}
   setMessage('Berita berhasil diterbitkan.');
-  setItems(rows=>rows.filter(row=>row.id!==id));setTotal(n=>Math.max(0,n-1));
+  if(status==='all')setItems(rows=>rows.map(row=>row.id===id?{...row,status:'published'}:row));
+  else{setItems(rows=>rows.filter(row=>row.id!==id));setTotal(n=>Math.max(0,n-1));}
  }
  return <>
   <div className="eyebrow">Manajemen konten</div>
