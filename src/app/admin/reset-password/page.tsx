@@ -20,9 +20,11 @@ export default function ResetPassword() {
     }
 
     let alive = true;
+    let recoveryTimeout: number | undefined;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!alive) return;
       if (event === 'PASSWORD_RECOVERY' && session) {
+        if (recoveryTimeout) window.clearTimeout(recoveryTimeout);
         setReady(true);
         setError('');
       }
@@ -34,21 +36,23 @@ export default function ResetPassword() {
     if (authError) {
       setError('Tautan reset tidak dapat digunakan atau sudah kedaluwarsa. Minta tautan reset yang baru dari halaman login.');
     } else {
-      const timeout = window.setTimeout(() => {
+      recoveryTimeout = window.setTimeout(() => {
         if (alive) setError(current => current || 'Sesi pemulihan belum terverifikasi. Buka tautan terbaru dari email reset password, lalu coba kembali.');
       }, 9000);
       supabase.auth.getSession().then(({ data, error: sessionError }) => {
         if (!alive) return;
         if (sessionError) setError('Sesi pemulihan tidak dapat diverifikasi. Minta tautan reset yang baru.');
         if (data.session && hash.get('type') === 'recovery') {
+          if (recoveryTimeout) window.clearTimeout(recoveryTimeout);
           setReady(true);
           setError('');
         }
-      }).finally(() => window.clearTimeout(timeout));
+      });
     }
 
     return () => {
       alive = false;
+      if (recoveryTimeout) window.clearTimeout(recoveryTimeout);
       subscription.unsubscribe();
     };
   }, []);
