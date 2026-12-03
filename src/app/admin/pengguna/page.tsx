@@ -58,6 +58,11 @@ export default function Users(){
  async function changeActive(target:any,value:boolean){
   if(!supabase)return;
   if(target.id===actorId){setMsg('Anda tidak dapat menonaktifkan akun sendiri.');return}
+  if(target.role==='super_admin'&&!value){
+   const{count,error}=await supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','super_admin').eq('is_active',true);
+   if(error){setMsg('Tidak dapat memeriksa jumlah super admin aktif: '+error.message);return}
+   if((count??0)<=1){setMsg('Super admin aktif terakhir tidak boleh dinonaktifkan.');return}
+  }
   if(actorRole==='admin'&&['admin','super_admin'].includes(target.role)){
    setMsg('Admin tidak dapat mengubah status akun admin atau super admin.');return
   }
