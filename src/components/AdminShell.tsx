@@ -6,7 +6,8 @@ import {supabase} from '@/lib/supabase';
 import {LayoutDashboard,Newspaper,FolderOpen,Image,CalendarDays,Users,Settings,LogOut,MessageSquare} from 'lucide-react';
 
 const nav=[['Dashboard','/admin/dashboard',LayoutDashboard],['Berita','/admin/berita',Newspaper],['Kategori','/admin/kategori',FolderOpen],['Tag','/admin/tag',FolderOpen],['Halaman','/admin/halaman',FolderOpen],['Media','/admin/media',Image],['Agenda','/admin/agenda',CalendarDays],['Komentar','/admin/komentar',MessageSquare],['Revisi','/admin/revisi',Newspaper],['Newsletter','/admin/newsletter',MessageSquare],['Pengguna','/admin/pengguna',Users],['Pengaturan','/admin/pengaturan',Settings]] as const;
-const publicPaths=['/admin/login','/admin/reset-password'];
+// Auth callbacks must remain public: Supabase needs to process recovery/invitation tokens before a session exists.
+const publicPaths=['/admin/login','/admin/accept-password-reset','/admin/reset-password'];
 function canAccessAdminPath(role:string,path:string){
  if(['super_admin','admin'].includes(role))return true;
  if(path==='/admin/pengguna'||path.startsWith('/admin/pengguna/')||path==='/admin/pengaturan'||path.startsWith('/admin/pengaturan/'))return false;
