@@ -5,6 +5,19 @@ const allowedOrigins = new Set([
   "https://berita-komsi-komsi.vercel.app",
   "http://localhost:3000",
 ]);
+const isAllowedOrigin = (value: string) =>
+  allowedOrigins.has(value) ||
+  /^https:\/\/berita-komsi-[a-z0-9-]+-komsi\.vercel\.app$/.test(value);
+const origin = (req: Request) => req.headers.get("Origin") || "";
+const corsFor = (req: Request) => {
+  const requestOrigin = origin(req);
+  return {
+    "Access-Control-Allow-Origin": isAllowedOrigin(requestOrigin) ? requestOrigin : "https://berita-komsi.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+};
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
@@ -18,7 +31,7 @@ Deno.serve(async (req: Request) => {
     new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin tidak diizinkan." }, 403);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin tidak diizinkan." }, 403);
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
