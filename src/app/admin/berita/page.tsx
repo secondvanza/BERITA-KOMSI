@@ -44,7 +44,7 @@ export default function Articles(){
   if(!confirm('Hapus berita ini secara permanen?'))return;
   const{error}=await supabase!.from('articles').delete().eq('id',id);
   if(error){setMessage('Gagal menghapus berita: '+error.message);return}
-  setMessage('Berita berhasil dihapus.');setTotal(n=>Math.max(0,n-1));setPage(p=>Math.max(1,p-(items.length===1&&p>1?1:0)));
+  setMessage('Berita berhasil dihapus.');setItems(rows=>rows.filter(row=>row.id!==id));setTotal(n=>Math.max(0,n-1));setPage(p=>Math.max(1,p-(items.length===1&&p>1?1:0)));
   window.setTimeout(()=>setMessage(''),2500);
  }
  async function publish(id:string){
