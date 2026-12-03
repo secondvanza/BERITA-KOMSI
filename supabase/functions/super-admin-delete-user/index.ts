@@ -34,6 +34,7 @@ Deno.serve(async (req: Request) => {
   if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin tidak diizinkan." }, 403);
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  try {
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -88,4 +89,8 @@ Deno.serve(async (req: Request) => {
   }
 
   return json({ ok: true, message: "Pengguna dan profil berhasil dihapus permanen." });
+  } catch (error) {
+    console.error("Unexpected error in super-admin-delete-user:", error);
+    return json({ error: "Terjadi kesalahan server saat menghapus pengguna. Periksa log Edge Function." }, 500);
+  }
 });
