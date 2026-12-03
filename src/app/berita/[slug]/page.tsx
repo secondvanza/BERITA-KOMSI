@@ -8,8 +8,8 @@ import PublicFooter from '@/components/PublicFooter';
 import SocialShare from '@/components/SocialShare';
 import ArticleViewTracker from '@/components/ArticleViewTracker';
 
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
- const{slug}=await params;
+export async function generateMetadata({params,searchParams}:{params:Promise<{slug:string}>,searchParams:Promise<{share?:string}>}){
+ const[{slug},{share}]=await Promise.all([params,searchParams]);
  const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app';
  if(!supabase)return {title:'Berita KOMSI',metadataBase:new URL(siteUrl)};
  const{data}=await supabase.from('articles').select('title,excerpt,featured_image,published_at').eq('slug',slug).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).maybeSingle();
@@ -17,19 +17,23 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const title=data.title+' | KOMSI';
  const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\s+/g,' ').slice(0,160);
  const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
+ // Keep the canonical article URL clean, but give each explicit share URL its own
+ // Open Graph identity so social crawlers do not merge its preview with an older cache.
+ const shareUrl=new URL(canonical);
+ if(typeof share==='string'&&/^komsi-[a-z0-9-]{1,180}$/i.test(share))shareUrl.searchParams.set('share',share);
  const imageProxy=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
  // Utamakan URL gambar asli yang sudah tersimpan di artikel agar crawler WhatsApp/Facebook
  // mengambil file gambar publik secara langsung; endpoint proxy menjadi fallback.
  const featuredImage=typeof data.featured_image==='string'&&data.featured_image.startsWith('https://')
   ? data.featured_image : null;
  const images=featuredImage
-  ? [{url:featuredImage,alt:data.title},{url:imageProxy,alt:data.title}]
+  ? [{url:featuredImage,alt:data.title}]
   : [{url:imageProxy,alt:data.title}];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
-  openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
+  openGraph:{type:'article',locale:'id_ID',title,description,url:shareUrl.toString(),images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
   twitter:{card:'summary_large_image',title,description,images},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
