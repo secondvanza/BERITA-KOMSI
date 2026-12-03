@@ -1,9 +1,9 @@
 'use client';
 import {useState} from 'react';
-type Props={title:string;url:string;version?:string};
-export default function SocialShare({title,url,version='komsi-og-v4'}:Props){
+type Props={title:string;url:string};
+export default function SocialShare({title,url}:Props){
  const[copied,setCopied]=useState(false);
- const shareUrl=url+(url.includes('?')?'&':'?')+'share='+encodeURIComponent(version||'komsi-og-v4');
+ const shareUrl=url;
  const encodedUrl=encodeURIComponent(shareUrl);
  const encodedTitle=encodeURIComponent(title);
  async function copyLink(){try{await navigator.clipboard.writeText(shareUrl);setCopied(true);window.setTimeout(()=>setCopied(false),2200);}catch{window.prompt('Salin tautan ini:',shareUrl);}}
