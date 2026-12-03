@@ -21,10 +21,9 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  // Open Graph identity so social crawlers do not merge its preview with an older cache.
  const shareUrl=new URL(canonical);
  if(typeof share==='string'&&/^komsi-[a-z0-9-]{1,180}$/i.test(share))shareUrl.searchParams.set('share',share);
- // Sajikan gambar OG melalui endpoint same-origin yang sudah diuji:
- // endpoint ini mengambil foto publik dari Supabase/Cloudinary dan mengirim
- // respons image/jpeg atau image/* langsung untuk crawler sosial.
- const ogImage=new URL('/api/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
+ // Gunakan endpoint same-origin non-API agar crawler sosial tidak diblokir robots.txt.
+ // Route /api/ tidak boleh dipakai untuk og:image karena robots.txt mendisallow /api/.
+ const ogImage=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
  const images=data.featured_image
   ? [{url:ogImage,alt:data.title}]
   : [];
