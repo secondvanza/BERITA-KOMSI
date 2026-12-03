@@ -57,7 +57,7 @@ export default function NewArticle(){
   }catch(e:any){setAutoMessage('Draft otomatis belum tersimpan: '+(e?.message||'periksa koneksi'));return false;}
   finally{autoBusy.current=false;if(autoPending.current){autoPending.current=false;window.setTimeout(()=>void saveAuto(latest.current),500);}}
  }
- useEffect(()=>{if(title.trim().length<3)return;const timer=window.setTimeout(()=>void saveAuto(latest.current),1200);return()=>window.clearTimeout(timer)},[title,excerpt,content,category,image,source,sourceUrl,selectedTags]);
+ useEffect(()=>{if(!title.trim())return;const timer=window.setTimeout(()=>void saveAuto(latest.current),1200);return()=>window.clearTimeout(timer)},[title,excerpt,content,category,image,source,sourceUrl,selectedTags]);
 
  async function save(status:'draft'|'in_review'|'scheduled'){
   if(!supabase)return;if(!title.trim()){setMessage('Judul berita wajib diisi.');return}
