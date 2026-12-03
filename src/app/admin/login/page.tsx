@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {supabase} from '@/lib/supabase';
 
@@ -10,7 +10,7 @@ export default function Login(){
  const[notice,setNotice]=useState('');
  const[busy,setBusy]=useState(false);
  const[recover,setRecover]=useState(false);
- const router=useRouter();
+ const router=useRouter();\n useEffect(()=>{\n  const params=new URLSearchParams(window.location.search);\n  if(params.get('invitation')==='accepted')setNotice('Email berhasil dikonfirmasi. Silakan masuk menggunakan email dan password awal yang diberikan admin.');\n },[]);
 
  async function submit(e:React.FormEvent){
   e.preventDefault();
