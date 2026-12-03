@@ -26,7 +26,7 @@ export default function Dashboard(){
    const weekStart=new Date(Date.now()-7*24*60*60*1000).toISOString();
    const[a,b,c,d,e,f,g]=await Promise.all([
     supabase.from('articles').select('*',{count:'exact',head:true}),
-    supabase.from('articles').select('*',{count:'exact',head:true}).eq('status','published'),
+    supabase.from('articles').select('*',{count:'exact',head:true}).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()),
     supabase.from('articles').select('*',{count:'exact',head:true}).eq('status','in_review'),
     supabase.from('article_views').select('*',{count:'exact',head:true}),
     supabase.from('events').select('*',{count:'exact',head:true}),
