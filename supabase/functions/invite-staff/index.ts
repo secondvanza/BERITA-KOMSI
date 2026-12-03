@@ -5,18 +5,24 @@ const allowedOrigins = new Set([
   "https://berita-komsi-komsi.vercel.app",
   "http://localhost:3000",
 ]);
+const isAllowedOrigin = (value: string) =>
+  allowedOrigins.has(value) ||
+  /^https:\/\/berita-komsi-[a-z0-9-]+-komsi\.vercel\.app$/.test(value);
 const origin = (req: Request) => req.headers.get("Origin") || "";
-const corsFor = (req: Request) => ({
-  "Access-Control-Allow-Origin": allowedOrigins.has(origin(req)) ? origin(req) : "https://berita-komsi.vercel.app",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-});
+const corsFor = (req: Request) => {
+  const requestOrigin = origin(req);
+  return {
+    "Access-Control-Allow-Origin": isAllowedOrigin(requestOrigin) ? requestOrigin : "https://berita-komsi.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+};
 
 Deno.serve(async (req: Request) => {
   const cors = corsFor(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (origin(req) && !allowedOrigins.has(origin(req))) return new Response(JSON.stringify({ error: "Origin tidak diizinkan." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+  if (origin(req) && !isAllowedOrigin(origin(req))) return new Response(JSON.stringify({ error: "Origin tidak diizinkan." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...cors, "Content-Type": "application/json" } });
 
   const url = Deno.env.get("SUPABASE_URL")!;
