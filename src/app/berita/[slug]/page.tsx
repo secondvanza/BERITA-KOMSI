@@ -1,5 +1,6 @@
 export const revalidate = 60;
 import {Fragment} from 'react';
+import {createHash} from 'node:crypto';
 import {notFound} from 'next/navigation';
 import {supabase} from '@/lib/supabase';
 import CommentForm from '@/components/CommentForm';
@@ -23,9 +24,16 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  if(typeof share==='string'&&/^komsi-[a-z0-9-]{1,180}$/i.test(share))shareUrl.searchParams.set('share',share);
  // Gunakan endpoint same-origin non-API agar crawler sosial tidak diblokir robots.txt.
  // Route /api/ tidak boleh dipakai untuk og:image karena robots.txt mendisallow /api/.
- const ogImage=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl).toString();
+ // Version the image URL from its source URL and publication timestamp.
+ // When an editor replaces a featured image, social crawlers receive a new URL
+ // instead of a previously cached preview for the same article slug.
+ const imageVersion=createHash('sha256')
+  .update(String(data.featured_image||'')+'|'+String(data.published_at||''))
+  .digest('hex').slice(0,16);
+ const ogImage=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl);
+ ogImage.searchParams.set('v',imageVersion);
  const images=data.featured_image
-  ? [{url:ogImage,alt:data.title}]
+  ? [{url:ogImage.toString(),alt:data.title,width:1200,height:630}]
   : [];
  return {
   metadataBase:new URL(siteUrl),
