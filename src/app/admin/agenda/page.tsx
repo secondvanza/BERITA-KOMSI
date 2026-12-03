@@ -48,7 +48,7 @@ export default function Events(){
    if(!ALLOWED_IMAGE_TYPES.includes(imageFile.type)){setMsg('Format gambar tidak didukung. Gunakan JPG, PNG, WEBP, atau GIF.');setBusy(false);return}
    if(imageFile.size>5*1024*1024){setMsg('Ukuran gambar maksimal 5 MB.');setBusy(false);return}
    const ext=(imageFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-   const path='agenda/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+   const path=user.id+'/agenda/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
    const{error:uploadError}=await supabase.storage.from('komsi-media').upload(path,imageFile,{upsert:false,contentType:imageFile.type});
    if(uploadError){setMsg('Gagal mengunggah gambar: '+uploadError.message);setBusy(false);return}
    const{data:publicData}=supabase.storage.from('komsi-media').getPublicUrl(path);
