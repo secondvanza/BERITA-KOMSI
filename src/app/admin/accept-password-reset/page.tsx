@@ -40,9 +40,29 @@ export default function AcceptPasswordResetPage() {
     }
 
     const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
     const hash = params.get('token_hash') || '';
     const type = params.get('type') || '';
     const rawUrl = params.get('confirmation_url');
+
+    // Supabase PKCE recovery links return ?code=... instead of token_hash
+    // or URL-fragment tokens. Exchange it before showing the password form.
+    if (code) {
+      if (!supabase) {
+        setError('Konfigurasi autentikasi belum tersedia. Muat ulang halaman atau hubungi admin.');
+        return;
+      }
+      let alive = true;
+      supabase.auth.exchangeCodeForSession(code).then(({ data, error: exchangeError }) => {
+        if (!alive) return;
+        if (exchangeError || !data.session) {
+          setError('Verifikasi tautan reset gagal atau tautan sudah kedaluwarsa. Minta tautan reset baru.');
+          return;
+        }
+        window.location.replace('/admin/reset-password?verified=1');
+      });
+      return () => { alive = false; };
+    }
 
     if (hash) {
       if (type !== 'recovery') {
