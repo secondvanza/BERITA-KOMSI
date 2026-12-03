@@ -6,7 +6,6 @@ import CommentForm from '@/components/CommentForm';
 import PublicHeader from '@/components/PublicHeader';
 import PublicFooter from '@/components/PublicFooter';
 import SocialShare from '@/components/SocialShare';
-import ArticleViewTracker from '@/components/ArticleViewTracker';
 
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
  const{slug}=await params;
@@ -32,7 +31,8 @@ export default async function Detail({params}:{params:Promise<{slug:string}>}){
  const category=categoryResult.data;
  const tagLinks=tagResult.data||[];
  const comments=commentResult.data||[];
- return <><PublicHeader/><ArticleViewTracker articleId={a.id}/><main className="container" style={{maxWidth:850,padding:'45px 0 80px'}}>
+ try{await supabase.from('article_views').insert({article_id:a.id});}catch{}
+ return <><PublicHeader/><main className="container" style={{maxWidth:850,padding:'45px 0 80px'}}>
   <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
   <h1 style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
