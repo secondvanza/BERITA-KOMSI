@@ -18,8 +18,8 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\s+/g,' ').slice(0,160);
  const canonical=new URL('/berita/'+encodeURIComponent(slug),siteUrl).toString();
  const image=typeof data.featured_image==='string'&&/^https?:\/\//i.test(data.featured_image)?data.featured_image:null;
- const ogImage=image;
- const images=ogImage?[{url:ogImage,alt:data.title}]:[];
+ const ogImage=image?.includes('res.cloudinary.com/')?image.replace('/image/upload/','/image/upload/c_fill,g_auto,w_1200,h_630,f_jpg,q_auto/'):image;
+ const images=ogImage?[{url:ogImage,alt:data.title,width:1200,height:630}]:[];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
