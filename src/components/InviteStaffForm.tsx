@@ -17,6 +17,10 @@ export default function InviteStaffForm({onDone}:{onDone:()=>void}){
    if(error){
     let detail=error.message;
     const response=(error as any).context;
+    const status=Number(response?.status||0);
+    if(status===429){
+     detail='Batas pengiriman email undangan sedang tercapai. Undangan belum terkirim. Tunggu hingga batas email pulih atau gunakan SMTP khusus Supabase.';
+    }
     if(response&&typeof response.clone==='function'){
      const payload=await response.clone().json().catch(()=>null);
      if(payload?.error)detail=String(payload.error);
