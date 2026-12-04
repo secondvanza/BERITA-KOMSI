@@ -59,7 +59,21 @@ Deno.serve(async (req: Request) => {
       data: { full_name: fullName },
       redirectTo: `${appUrl}/admin/login?invitation=accepted`,
     });
-    if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    if (error) {
+      const errorCode = String((error as { code?: string }).code || "");
+      const isEmailRateLimited = errorCode === "over_email_send_rate_limit" ||
+        Number((error as { status?: number }).status) === 429;
+      const message = isEmailRateLimited
+        ? "Batas pengiriman email undangan Supabase sedang tercapai. Undangan belum terkirim. Tunggu hingga batas email pulih atau gunakan SMTP khusus di pengaturan Auth Supabase."
+        : error.message;
+      return new Response(JSON.stringify({
+        error: message,
+        error_code: errorCode || undefined,
+      }), {
+        status: isEmailRateLimited ? 429 : 400,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
 
     if (data.user) {
       const { error: updateError } = await admin.from("profiles").update({ full_name: fullName }).eq("id", data.user.id);
