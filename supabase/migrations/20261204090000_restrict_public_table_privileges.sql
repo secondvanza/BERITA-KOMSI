@@ -23,13 +23,15 @@ grant select on table
   public.site_settings
 to anon;
 
--- Public article-tag links are visible only when their parent article is published.
+-- Replace the previous anon-only policy with one explicit policy for both
+-- public readers and authenticated editorial users.
+drop policy if exists "Public read published article tags" on public.article_tags;
 drop policy if exists "Published article tags are public" on public.article_tags;
 create policy "Published article tags are public"
   on public.article_tags for select to anon, authenticated
   using (exists (
     select 1 from public.articles a
-    where a.id = article_id
+    where a.id = article_tags.article_id
       and a.status = 'published'
       and a.published_at is not null
       and a.published_at <= now()
@@ -62,26 +64,19 @@ to authenticated;
 grant insert on table public.article_views to authenticated;
 grant insert on table public.activity_logs to authenticated;
 
--- Profiles are intentionally narrower: role changes go through the
--- SECURITY DEFINER admin_set_profile_role() function.
+-- Profiles are intentionally narrower: role changes go through trusted
+-- server-side administration; the browser may only update is_active where
+-- the existing RLS policy permits it.
 grant select on table public.profiles to authenticated;
 grant update (is_active) on table public.profiles to authenticated;
 
--- Prevent future tables/sequences created by the migration owners from
--- silently restoring broad anon/authenticated privileges.
+-- The migration runs as postgres. Do not alter supabase_admin defaults here:
+-- postgres is not a member of supabase_admin in this project.
 alter default privileges for role postgres in schema public
   revoke all on tables from public, anon, authenticated;
 alter default privileges for role postgres in schema public
   revoke all on sequences from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all on tables from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
-  revoke all on sequences from public, anon, authenticated;
-
--- Future functions should not become callable by every API role by default.
 alter default privileges for role postgres in schema public
-  revoke execute on functions from public, anon, authenticated;
-alter default privileges for role supabase_admin in schema public
   revoke execute on functions from public, anon, authenticated;
 
 commit;
