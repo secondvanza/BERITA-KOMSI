@@ -16,11 +16,24 @@ grant select on table
   public.articles,
   public.categories,
   public.tags,
+  public.article_tags,
   public.events,
   public.comments,
   public.pages,
   public.site_settings
 to anon;
+
+-- Public article-tag links are visible only when their parent article is published.
+drop policy if exists "Published article tags are public" on public.article_tags;
+create policy "Published article tags are public"
+  on public.article_tags for select to anon, authenticated
+  using (exists (
+    select 1 from public.articles a
+    where a.id = article_id
+      and a.status = 'published'
+      and a.published_at is not null
+      and a.published_at <= now()
+  ));
 
 -- Public write surfaces are deliberately limited to anonymous submissions.
 grant insert on table
