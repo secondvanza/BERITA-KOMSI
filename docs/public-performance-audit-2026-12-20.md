@@ -32,6 +32,14 @@
 - Advisor juga menandai `notifications_unread_idx` belum terpakai. Indeks tersebut tidak dihapus karena statistik pemakaian dapat masih rendah pada fase awal; evaluasi ulang setelah beban penggunaan terkumpul.
 - Migration indeks artikel notifikasi belum diterapkan ke database produksi. Perlu diterapkan dan diverifikasi setelah peninjauan serta saat jadwal perubahan database disetujui.
 
+
+## Audit halaman informasi dan formulir publik
+
+- Halaman informasi kini hanya mengambil kolom `title` dan `content`, bukan seluruh kolom tabel.
+- URL gambar dari konten editor diperiksa dan hanya skema HTTP/HTTPS yang dirender; gambar menggunakan lazy loading dan asynchronous decoding.
+- Endpoint komentar/newsletter sudah memeriksa origin, content type, ukuran jika Content-Length tersedia, honeypot, waktu pengisian, validasi input, dan throttling best-effort. Namun pembatasan ukuran berbasis Content-Length saja dapat dilewati oleh request tanpa header tersebut; perlu pembacaan stream dengan batas byte di server sebelum dianggap tahan payload besar.
+- Throttling Map tetap per-instance serverless, bukan proteksi terdistribusi. Untuk produksi bertrafik tinggi, pindahkan ke penyimpanan rate-limit bersama.
+
 ## Status
 - Perubahan kode dan dokumentasi berada di branch fitur.
 - Tidak ada perubahan konten artikel, akun, atau data produksi.
