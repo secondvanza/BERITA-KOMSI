@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { allowPublicSubmission, isSameOrigin, validHoneypot } from '@/lib/public-abuse-guard';
+import { allowPublicSubmission, isSameOrigin, readJsonWithinLimit, validHoneypot } from '@/lib/public-abuse-guard';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -10,11 +10,10 @@ export async function POST(req: Request) {
   if (!req.headers.get('content-type')?.includes('application/json')) {
     return NextResponse.json({ error: 'Format permintaan tidak didukung.' }, { status: 415 });
   }
-  const length = Number(req.headers.get('content-length') || 0);
-  if (length > 4096) return NextResponse.json({ error: 'Permintaan terlalu besar.' }, { status: 413 });
-
-  const body = await req.json().catch(() => null);
-  if (!body) return NextResponse.json({ error: 'Data komentar tidak valid.' }, { status: 400 });
+  const parsed = await readJsonWithinLimit(req, 4096);
+  if (!parsed.ok && parsed.reason === 'too_large') return NextResponse.json({ error: 'Permintaan terlalu besar.' }, { status: 413 });
+  if (!parsed.ok || !parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) return NextResponse.json({ error: 'Data komentar tidak valid.' }, { status: 400 });
+  const body = parsed.value;
   if (!validHoneypot(body.website)) return NextResponse.json({ ok: true });
   const startedAt = Number(body.started_at);
   if (!Number.isFinite(startedAt) || Date.now() - startedAt < 2500 || Date.now() - startedAt > 86400000) {
