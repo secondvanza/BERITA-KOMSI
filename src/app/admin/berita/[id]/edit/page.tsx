@@ -18,6 +18,7 @@ export default function EditArticle(){
  const[content,setContent]=useState<any>(null);
  const[category,setCategory]=useState('');
  const[image,setImage]=useState('');
+ const[sourceUrl,setSourceUrl]=useState('');
  const[status,setStatus]=useState('draft');
  const[scheduledAt,setScheduledAt]=useState('');
  const[publishedAt,setPublishedAt]=useState<string|null>(null);
@@ -48,7 +49,7 @@ export default function EditArticle(){
    setAuthorId(a.author_id||'');
    if(profile?.role==='journalist'&&a.author_id!==user.id){setForbidden(true);setMsg('Anda hanya dapat menyunting berita milik sendiri.');setLoading(false);return}
    setTitle(a.title||'');setExcerpt(a.excerpt||'');setContent(a.content);
-   setCategory(a.category_id||'');setImage(a.featured_image||'');setStatus(a.status||'draft');setScheduledAt(localDate(a.scheduled_at));setPublishedAt(a.published_at||null);
+   setCategory(a.category_id||'');setImage(a.featured_image||'');setSourceUrl(a.source_url||'');setStatus(a.status||'draft');setScheduledAt(localDate(a.scheduled_at));setPublishedAt(a.published_at||null);
    setCategories(c||[]);setTags(tagRows||[]);setSelectedTags((articleTagRows||[]).map((x:any)=>x.tag_id));
    setLoading(false);
   })();
@@ -67,7 +68,7 @@ export default function EditArticle(){
   const{error:revisionError}=await supabase.from('revisions').insert({article_id:id,editor_id:user.id,title:previous.title,content:previous.content,note:'Snapshot otomatis sebelum penyuntingan'});
   if(revisionError){setMsg('Gagal membuat riwayat revisi: '+revisionError.message);setSaving(false);return}
   const publishFields=status==='scheduled'?{scheduled_at:new Date(scheduledAt).toISOString(),published_at:null}:status==='published'?{scheduled_at:null,published_at:publishedAt||new Date().toISOString()}:{scheduled_at:null,published_at:null};
-  const{error}=await supabase.from('articles').update({title:title.trim(),excerpt,content,category_id:category||null,featured_image:image||null,status,...publishFields}).eq('id',id);
+  const{error}=await supabase.from('articles').update({title:title.trim(),excerpt,content,category_id:category||null,featured_image:image||null,source_url:sourceUrl.trim()||null,status,...publishFields}).eq('id',id);
   if(error){setMsg('Gagal menyimpan berita: '+error.message);setSaving(false);return}
   const{error:tagDeleteError}=await supabase.from('article_tags').delete().eq('article_id',id);
   if(tagDeleteError){setMsg('Berita tersimpan, tetapi tag gagal diperbarui: '+tagDeleteError.message);setSaving(false);return}
@@ -85,6 +86,7 @@ export default function EditArticle(){
   <label>Kategori</label><select value={category} onChange={e=>setCategory(e.target.value)} style={field}><option value="">Pilih kategori</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
   <label>Tag berita</label><div style={tagBox}>{tags.length?tags.map(t=><label key={t.id} style={tagLabel}><input type="checkbox" checked={selectedTags.includes(t.id)} onChange={e=>setSelectedTags(v=>e.target.checked?[...v,t.id]:v.filter(x=>x!==t.id))}/>{t.name}</label>):<span className="muted">Belum ada tag.</span>}</div>
   <label>URL gambar utama</label><input value={image} onChange={e=>setImage(e.target.value)} style={field}/>
+  <label>Link embed YouTube (opsional)</label><input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://youtu.be/xxxxxxxxxxx atau https://www.youtube.com/watch?v=xxxxxxxxxxx" style={field}/><p style={{fontSize:12,color:"#64748b",margin:"-12px 0 18px"}}>Tempel tautan video YouTube agar pemutar video tampil langsung di halaman berita.</p>
   <label>Status</label><select value={status} onChange={e=>setStatus(e.target.value)} style={field}>{(role==='journalist'?journalistStatuses:allStatuses).map(s=><option key={s} value={s}>{s}</option>)}</select>
   <label>Isi berita</label>{status==='scheduled'&&publishers.includes(role)&&<><label>Waktu publikasi</label><input type='datetime-local' min={localInput(new Date(Date.now()+60000))} value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)} style={field}/></>}<ArticleEditor value={content} onChange={setContent}/>
   {msg&&<p role="status">{msg}</p>}
