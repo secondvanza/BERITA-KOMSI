@@ -1,16 +1,17 @@
+import {createElement} from 'react';
+import {ImageResponse} from 'next/og';
 import {supabase} from '@/lib/supabase';
 
 export const runtime = 'nodejs';
-// Always resolve the current article image. The public CDN cache is controlled
-// explicitly below; Next must not pin an old response to the slug-only route.
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 type RouteContext = {params: Promise<{slug: string}>};
 
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400';
+const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
 
-async function serveImage(request: Request, {params}: RouteContext, headOnly = false) {
+async function serveImage(_request: Request, {params}: RouteContext, headOnly = false) {
   const {slug} = await params;
   if (!supabase) return new Response('Service unavailable', {status: 503});
 
@@ -49,8 +50,6 @@ async function serveImage(request: Request, {params}: RouteContext, headOnly = f
   }
 
   try {
-    // Do not let an allowed image host redirect this server-side fetch to an
-    // arbitrary host. Validate every redirect destination before following it.
     let currentUrl = imageUrl;
     let upstream: Response | null = null;
     const redirectStatuses = new Set([301, 302, 303, 307, 308]);
@@ -61,7 +60,6 @@ async function serveImage(request: Request, {params}: RouteContext, headOnly = f
       }
 
       upstream = await fetch(currentUrl.toString(), {
-        // Prefer universally supported formats; do not request AVIF for social crawlers.
         headers: {Accept: 'image/jpeg,image/png,image/webp,image/gif;q=0.8,*/*;q=0.5'},
         redirect: 'manual',
         signal: AbortSignal.timeout(15000),
@@ -94,22 +92,52 @@ async function serveImage(request: Request, {params}: RouteContext, headOnly = f
       return new Response('Image unavailable', {status: 502, headers: {'Cache-Control': 'no-store'}});
     }
 
+    const sourceBytes = Buffer.from(await upstream.arrayBuffer());
+    if (sourceBytes.length === 0 || sourceBytes.length > MAX_SOURCE_IMAGE_BYTES) {
+      return new Response('Image size is not supported', {status: 502, headers: {'Cache-Control': 'no-store'}});
+    }
+
+    // Re-render the source as a real 1200x630 social card. This keeps the
+    // binary dimensions aligned with og:image:width and og:image:height and
+    // avoids passing oversized portrait/landscape originals to social crawlers.
+    const imageDataUri = `data:${contentType};base64,${sourceBytes.toString('base64')}`;
+    const rendered = new ImageResponse(
+      createElement(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            width: '1200px',
+            height: '630px',
+            overflow: 'hidden',
+            backgroundColor: '#ffffff',
+          },
+        },
+        createElement('img', {
+          src: imageDataUri,
+          alt: '',
+          style: {
+            width: '1200px',
+            height: '630px',
+            objectFit: 'cover',
+          },
+        }),
+      ),
+      {width: 1200, height: 630},
+    );
+
+    const imageBytes = Buffer.from(await rendered.arrayBuffer());
     const headers = new Headers({
-      'Content-Type': contentType,
+      'Content-Type': 'image/png',
+      'Content-Length': String(imageBytes.length),
       'Cache-Control': CACHE_CONTROL,
       'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': 'inline',
     });
-    const length = upstream.headers.get('content-length');
-    if (length) headers.set('Content-Length', length);
 
-    if (headOnly) {
-      await upstream.body.cancel();
-      return new Response(null, {status: 200, headers});
-    }
-    return new Response(upstream.body, {status: 200, headers});
+    return new Response(headOnly ? null : imageBytes, {status: 200, headers});
   } catch {
-    return new Response('Image fetch failed', {status: 502, headers: {'Cache-Control': 'no-store'}});
+    return new Response('Image render failed', {status: 502, headers: {'Cache-Control': 'no-store'}});
   }
 }
 
