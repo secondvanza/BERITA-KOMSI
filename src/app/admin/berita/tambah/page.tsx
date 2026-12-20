@@ -7,6 +7,7 @@ import {supabase} from '@/lib/supabase';
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
 const publishers=['super_admin','admin','editor','editor_in_chief'];
 const localInput=(date:Date)=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+const getYouTubeThumbnail=(url:string|null|undefined):string|null=>{if(!url)return null;try{const u=new URL(url);const host=u.hostname.toLowerCase().replace(/^www\\./,'');if(!['youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com'].includes(host))return null;const parts=u.pathname.split('/').filter(Boolean);const id=host==='youtu.be'?parts[0]:u.pathname==='/watch'?u.searchParams.get('v'):['embed','shorts','live'].includes(parts[0])?parts[1]:null;return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?'https://img.youtube.com/vi/'+id+'/hqdefault.jpg':null;}catch{return null;}};
 type Snapshot={title:string;excerpt:string;content:any;category:string;image:string;source:string;sourceUrl:string;tags:string[]};
 export default function NewArticle(){
  const router=useRouter();
@@ -17,6 +18,7 @@ export default function NewArticle(){
  const[role,setRole]=useState('');const[busy,setBusy]=useState(false);const[message,setMessage]=useState('');const[autoMessage,setAutoMessage]=useState('Draft otomatis akan aktif setelah judul diisi.');
  const[autoDraftId,setAutoDraftId]=useState<string|null>(null);
  const fileInputRef=useRef<HTMLInputElement>(null);
+ const autoThumbnailRef=useRef<string|null>(null);
  const autoBusy=useRef(false);const autoPending=useRef(false);const draftIdRef=useRef<string|null>(null);const finalizing=useRef(false);
  const latest=useRef<Snapshot>({title:'',excerpt:'',content:null,category:'',image:'',source:'',sourceUrl:'',tags:[]});
  latest.current={title,excerpt,content,category,image,source,sourceUrl,tags:selectedTags};
@@ -40,6 +42,8 @@ export default function NewArticle(){
    }
   }
  })();return()=>{active=false}},[]);
+
+ useEffect(()=>{const next=getYouTubeThumbnail(sourceUrl);const previous=autoThumbnailRef.current;if(next){setImage(current=>!current||current===previous?next:current);autoThumbnailRef.current=next;}else{if(previous)setImage(current=>current===previous?'':current);autoThumbnailRef.current=null;}},[sourceUrl]);
 
  async function compressImage(file:File):Promise<File>{
   if(file.type==='image/gif')throw new Error('GIF animasi belum didukung untuk kompresi otomatis. Ubah ke JPG, PNG, atau WEBP terlebih dahulu agar hasilnya tetap sesuai.');
@@ -158,7 +162,7 @@ export default function NewArticle(){
    {imageMessage&&<p role="status" style={{fontSize:13,color:imageMessage.startsWith('Upload gagal')?'#b91c1c':'#475569'}}>{imageMessage}</p>}
    {imageUploading&&<p style={{fontSize:13}}>Sedang mengunggah gambar…</p>}
    <label style={{display:'block',marginTop:12}}>URL gambar (terisi otomatis setelah upload)</label>
-   <input value={image} onChange={e=>setImage(e.target.value)} placeholder="URL gambar akan muncul di sini" style={input}/>
+   <input value={image} onChange={e=>{autoThumbnailRef.current=null;setImage(e.target.value)}} placeholder="URL gambar akan muncul di sini" style={input}/><p style={{fontSize:12,color:'#64748b',margin:'-12px 0 18px'}}>Jika gambar utama belum diunggah dan tautan YouTube diisi, thumbnail YouTube akan terpasang otomatis di sini dan digunakan pada seluruh kartu berita.</p>
    {image&&<div style={{marginTop:8}}><img src={image} alt="Pratinjau gambar utama berita" style={{display:'block',maxWidth:'100%',width:360,maxHeight:220,objectFit:'cover',borderRadius:7}}/><button type="button" onClick={()=>{setImage('');setImageMessage('Gambar utama dihapus dari formulir. File di Media Library tetap tersimpan.')}} style={{marginTop:8}}>Hapus pilihan gambar</button></div>}
   </div>
   <label>Sumber berita (opsional)</label><input value={source} onChange={e=>setSource(e.target.value)} placeholder="Nama sumber" style={input}/>
