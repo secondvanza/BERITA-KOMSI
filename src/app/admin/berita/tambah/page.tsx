@@ -16,7 +16,7 @@ export default function NewArticle(){
  const[scheduled,setScheduled]=useState('');const[categories,setCategories]=useState<any[]>([]);const[tags,setTags]=useState<any[]>([]);const[selectedTags,setSelectedTags]=useState<string[]>([]);
  const[role,setRole]=useState('');const[busy,setBusy]=useState(false);const[message,setMessage]=useState('');const[autoMessage,setAutoMessage]=useState('Draft otomatis akan aktif setelah judul diisi.');
  const[autoDraftId,setAutoDraftId]=useState<string|null>(null);
- const autoBusy=useRef(false);const autoPending=useRef(false);const draftIdRef=useRef<string|null>(null);const finalizing=useRef(false);
+ const fileInputRef=useRef<HTMLInputElement>(null);\n const autoBusy=useRef(false);const autoPending=useRef(false);const draftIdRef=useRef<string|null>(null);const finalizing=useRef(false);
  const latest=useRef<Snapshot>({title:'',excerpt:'',content:null,category:'',image:'',source:'',sourceUrl:'',tags:[]});
  latest.current={title,excerpt,content,category,image,source,sourceUrl,tags:selectedTags};
 
@@ -145,8 +145,15 @@ export default function NewArticle(){
   <label>Tag berita</label><div style={tagBox}>{tags.length?tags.map(t=><label key={t.id} style={tagLabel}><input type="checkbox" checked={selectedTags.includes(t.id)} onChange={e=>setSelectedTags(v=>e.target.checked?[...v,t.id]:v.filter(x=>x!==t.id))}/>{t.name}</label>):<span className="muted">Belum ada tag. Tambahkan melalui menu Tag Berita.</span>}</div>
   <label>Gambar utama berita</label>
   <div style={{border:'1px solid #ddd',borderRadius:8,padding:14,margin:'7px 0 18px',background:'white'}}>
-   <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={imageUploading} onChange={e=>{void uploadFeaturedImage(e.target.files?.[0]||null);e.currentTarget.value=''}}/>
-   <p style={{fontSize:12,color:'#64748b',margin:'8px 0'}}>Pilih gambar JPG, PNG, atau WEBP (maksimal 10 MB). Sistem mengompres otomatis hingga di bawah 1 MB sebelum mengunggahnya ke Media Library. GIF animasi belum didukung.</p>
+   <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={imageUploading} onChange={e=>{void uploadFeaturedImage(e.target.files?.[0]||null);e.currentTarget.value=''}} style={{display:'none'}}/>
+   <button type="button" disabled={imageUploading} onClick={()=>fileInputRef.current?.click()} style={filePickerButton}>
+    <span aria-hidden="true" style={{fontSize:23,lineHeight:1}}>＋</span>
+    <span style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:3}}>
+     <strong>{imageUploading?'Sedang memproses gambar…':'Pilih File Gambar'}</strong>
+     <span style={{fontSize:12,fontWeight:500,opacity:.85}}>{imageUploading?'Mohon tunggu hingga upload selesai':'Klik untuk memilih gambar dari perangkat'}</span>
+    </span>
+   </button>
+   <p style={{fontSize:12,color:'#64748b',margin:'9px 0 0'}}>Format JPG, PNG, atau WEBP · Maksimal 10 MB · Otomatis dikompres di bawah 1 MB. GIF animasi belum didukung.</p>
    {imageMessage&&<p role="status" style={{fontSize:13,color:imageMessage.startsWith('Upload gagal')?'#b91c1c':'#475569'}}>{imageMessage}</p>}
    {imageUploading&&<p style={{fontSize:13}}>Sedang mengunggah gambar…</p>}
    <label style={{display:'block',marginTop:12}}>URL gambar (terisi otomatis setelah upload)</label>
@@ -168,5 +175,5 @@ export default function NewArticle(){
 }
 const input:React.CSSProperties={display:'block',width:'100%',padding:12,border:'1px solid #ddd',borderRadius:7,margin:'7px 0 18px'};
 const button:React.CSSProperties={padding:'12px 18px',border:'1px solid #ddd',borderRadius:7,fontWeight:800,cursor:'pointer'};
-const tagBox:React.CSSProperties={display:'flex',gap:12,flexWrap:'wrap',padding:12,border:'1px solid #ddd',borderRadius:7,margin:'7px 0 18px'};
+const filePickerButton:React.CSSProperties={display:'flex',alignItems:'center',gap:12,width:'100%',maxWidth:360,padding:'15px 18px',border:'1px solid #b91c1c',borderRadius:10,background:'#fff7f7',color:'#991b1b',fontWeight:800,cursor:'pointer',textAlign:'left',transition:'background .15s ease,border-color .15s ease',};\nconst tagBox:React.CSSProperties={display:'flex',gap:12,flexWrap:'wrap',padding:12,border:'1px solid #ddd',borderRadius:7,margin:'7px 0 18px'};
 const tagLabel:React.CSSProperties={display:'inline-flex',alignItems:'center',gap:6,fontSize:14};
