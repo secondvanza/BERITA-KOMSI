@@ -14,7 +14,7 @@ export default function ActivityPage(){
   if(!filtered.length)return;
   const cell=(value:unknown)=>{
    let valueText=value==null?'':String(value);
-   if(['=','+','-','@','\\t','\\r'].includes(valueText.charAt(0)))valueText="'"+valueText;
+   if(['=','+','-','@'].includes(valueText.charAt(0))||valueText.charCodeAt(0)===9||valueText.charCodeAt(0)===13)valueText="'"+valueText;
    return '"'+valueText.replaceAll('"','""')+'"';
   };
   const header=['Waktu','Pelaku','Aksi','Jenis Entitas','ID Entitas','Detail'];
@@ -22,7 +22,7 @@ export default function ActivityPage(){
    new Date(r.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}),
    actor(r)||'Pengguna tidak diketahui',r.action,r.entity_type||'',r.entity_id||'',JSON.stringify(r.details||{})
   ])].map(row=>row.map(cell).join(','));
-  const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+  const blob=new Blob([String.fromCharCode(0xfeff)+lines.join(String.fromCharCode(13,10))],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
   link.href=url;link.download='aktivitas-admin-komsi-'+new Date().toISOString().slice(0,10)+'.csv';
