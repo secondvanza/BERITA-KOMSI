@@ -69,6 +69,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
   <SocialShare title={a.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+a.slug+'?share=komsi-og2-'+encodeURIComponent(a.slug)}/>
   {a.featured_image&&<img src={a.featured_image} alt={a.title} style={{width:'100%',height:'auto',maxHeight:520,objectFit:'cover',borderRadius:12,margin:'22px 0'}}/>}
+  {youtubeId(a.source_url)&&<div style={{position:'relative',width:'100%',aspectRatio:'16/9',margin:'22px 0',borderRadius:12,overflow:'hidden',background:'#000'}}><iframe src={'https://www.youtube-nocookie.com/embed/'+youtubeId(a.source_url)} title={'Video YouTube: '+a.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0}}/></div>}
   {a.excerpt&&<p style={{fontSize:19,lineHeight:1.7,fontWeight:600}}>{a.excerpt}</p>}
   {!!tagLinks.length&&<nav aria-label="Tag berita" style={{display:'flex',gap:8,flexWrap:'wrap',margin:'18px 0 24px'}}>{tagLinks.map((item:any)=><a key={item.tags?.slug||item.tags?.name} href={'/tag/'+item.tags?.slug} style={{border:'1px solid #e5e7eb',borderRadius:999,padding:'5px 12px',fontSize:13,color:'#b91c2c',textDecoration:'none'}}>#{item.tags?.name}</a>)}</nav>}
   <div className="article-content" style={{fontSize:17,lineHeight:1.9,overflowWrap:'anywhere'}}>{renderContent(a.content)}</div>
@@ -94,4 +95,9 @@ function renderContent(doc:any):any{
  if(doc.type==='listItem')return renderContent(doc.content);
  if(doc.type==='image')return <figure style={{margin:'22px 0'}}><img src={doc.attrs?.src} alt={doc.attrs?.alt||''} style={{display:'block',maxWidth:'100%',height:'auto',margin:'auto',borderRadius:8}}/></figure>;
  return doc.content?renderContent(doc.content):null;
+}
+
+function youtubeId(url:string|null|undefined):string|null{
+ if(!url)return null;
+ try{const parsed=new URL(url);if(!['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtube-nocookie.com'].includes(parsed.hostname))return null;const id=parsed.hostname.includes('youtu.be')?parsed.pathname.split('/').filter(Boolean)[0]:parsed.pathname==='/watch'?parsed.searchParams.get('v'):parsed.pathname.split('/').filter(Boolean).at(-1);return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;}catch{return null;}
 }
