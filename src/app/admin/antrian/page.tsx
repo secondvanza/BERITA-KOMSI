@@ -34,22 +34,23 @@ export default function EditorialQueue(){
   if(next==='ready_to_publish'&&article.status!=='in_review'){setMsg('Hanya naskah yang sudah direview yang dapat ditandai siap terbit.');return}
   if(next==='published'&&article.status!=='ready_to_publish'){setMsg('Hanya naskah siap terbit yang dapat dipublikasikan.');return}
   if(next==='published'&&!window.confirm('Terbitkan berita ini sekarang? Berita akan tampil kepada publik.'))return;
-  if(next==='revision'&&!window.confirm('Kirim berita ini kembali untuk direvisi?'))return;
   if(next==='revision'&&!note?.trim()){setMsg('Catatan revisi wajib diisi agar penulis memahami perbaikan yang diperlukan.');return}
   setBusy(article.id);setMsg('');
+  let revisionNoteId:string|null=null;
   if(next==='revision'){
    const{data:{user}}=await supabase.auth.getUser();
    if(!user){setMsg('Sesi login berakhir. Silakan masuk kembali.');setBusy(null);return}
    const{data:articleSnapshot,error:snapshotError}=await supabase.from('articles').select('title,content').eq('id',article.id).single();
    if(snapshotError||!articleSnapshot){setMsg('Gagal mengambil naskah untuk catatan revisi: '+(snapshotError?.message||'naskah tidak ditemukan'));setBusy(null);return}
-   const{error:noteError}=await supabase.from('revisions').insert({article_id:article.id,editor_id:user.id,title:articleSnapshot.title,content:articleSnapshot.content,note:note!.trim()});
+   const{data:noteRow,error:noteError}=await supabase.from('revisions').insert({article_id:article.id,editor_id:user.id,title:articleSnapshot.title,content:articleSnapshot.content,note:note!.trim()}).select('id').single();
    if(noteError){setMsg('Catatan revisi gagal disimpan: '+noteError.message);setBusy(null);return}
+   revisionNoteId=noteRow.id;
   }
   const update:any={status:next};
   if(next==='published'){update.published_at=new Date().toISOString();update.scheduled_at=null}
   else {update.published_at=null;update.scheduled_at=null}
   const{error}=await supabase.from('articles').update(update).eq('id',article.id);
-  if(error){setMsg('Perubahan status gagal: '+error.message);setBusy(null);return}
+  if(error){if(revisionNoteId)await supabase.from('revisions').delete().eq('id',revisionNoteId);setMsg('Perubahan status gagal: '+error.message);setBusy(null);return}
   await logAdminActivity(next==='published'?'article_published':'article_status_changed','article',article.id,{from:article.status,to:next});
   setMsg(next==='published'?'Berita berhasil diterbitkan.':next==='in_review'?'Berita dikirim untuk review.':next==='revision'?'Berita dikembalikan untuk revisi.':'Berita ditandai siap terbit.');
   setBusy(null);setRevisionTarget(null);setRevisionNote('');await load();
