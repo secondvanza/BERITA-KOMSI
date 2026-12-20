@@ -33,25 +33,60 @@ async function serveImage(request: Request, {params}: RouteContext, headOnly = f
 
   const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
     ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : null;
-  const isKomsiStorage = imageUrl.protocol === 'https:' && !!supabaseOrigin &&
-    imageUrl.origin === supabaseOrigin &&
-    imageUrl.pathname.startsWith('/storage/v1/object/public/komsi-media/');
-  const isKomsiCloudinary = imageUrl.protocol === 'https:' &&
-    imageUrl.hostname === 'res.cloudinary.com' &&
-    imageUrl.pathname.startsWith('/duapdtk9y/image/upload/');
+  const isAllowedImageUrl = (url: URL) => {
+    if (url.protocol !== 'https:' || url.username || url.password) return false;
+    const isKomsiStorage = !!supabaseOrigin &&
+      url.origin === supabaseOrigin &&
+      url.pathname.startsWith('/storage/v1/object/public/komsi-media/');
+    const isKomsiCloudinary = url.hostname === 'res.cloudinary.com' &&
+      url.port === '' &&
+      url.pathname.startsWith('/duapdtk9y/image/upload/');
+    return isKomsiStorage || isKomsiCloudinary;
+  };
 
-  if (!isKomsiStorage && !isKomsiCloudinary) {
+  if (!isAllowedImageUrl(imageUrl)) {
     return new Response('Unsupported image source', {status: 404, headers: {'Cache-Control': 'no-store'}});
   }
 
   try {
-    const upstream = await fetch(imageUrl.toString(), {
-      // Prefer universally supported formats; do not request AVIF for social crawlers.
-      headers: {Accept: 'image/jpeg,image/png,image/webp,image/gif;q=0.8,*/*;q=0.5'},
-      redirect: 'follow',
-      signal: AbortSignal.timeout(15000),
-      cache: 'no-store',
-    });
+    // Do not let an allowed image host redirect this server-side fetch to an
+    // arbitrary host. Validate every redirect destination before following it.
+    let currentUrl = imageUrl;
+    let upstream: Response | null = null;
+    const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+
+    for (let redirectCount = 0; redirectCount <= 3; redirectCount += 1) {
+      if (!isAllowedImageUrl(currentUrl)) {
+        return new Response('Unsupported image redirect', {status: 404, headers: {'Cache-Control': 'no-store'}});
+      }
+
+      upstream = await fetch(currentUrl.toString(), {
+        // Prefer universally supported formats; do not request AVIF for social crawlers.
+        headers: {Accept: 'image/jpeg,image/png,image/webp,image/gif;q=0.8,*/*;q=0.5'},
+        redirect: 'manual',
+        signal: AbortSignal.timeout(15000),
+        cache: 'no-store',
+      });
+
+      if (!redirectStatuses.has(upstream.status)) break;
+
+      const location = upstream.headers.get('location');
+      await upstream.body?.cancel();
+      if (!location || redirectCount === 3) {
+        return new Response('Image redirect unavailable', {status: 502, headers: {'Cache-Control': 'no-store'}});
+      }
+
+      try {
+        currentUrl = new URL(location, currentUrl);
+      } catch {
+        return new Response('Invalid image redirect', {status: 502, headers: {'Cache-Control': 'no-store'}});
+      }
+    }
+
+    if (!upstream) {
+      return new Response('Image unavailable', {status: 502, headers: {'Cache-Control': 'no-store'}});
+    }
+
     const contentType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
     const supportedType = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(contentType);
     if (!upstream.ok || !upstream.body || !supportedType) {
