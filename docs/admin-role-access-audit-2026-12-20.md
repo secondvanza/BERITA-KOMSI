@@ -39,6 +39,8 @@ Matriks ini adalah hasil pembacaan fungsi `canAccessAdminPath`; ia menggambarkan
 - Pastikan RLS tetap menjadi pengaman akhir; jangan mengandalkan filter tampilan atau query client.
 - Catat keputusan final tentang batas kewenangan role editor sebelum mengubah matriks UI.
 
+7. **Perlindungan super admin terakhir kini diperkuat di database.** Migration `20261220233000_guard_last_active_super_admin.sql` menambahkan trigger yang menyerialisasi demosi, penonaktifan, dan penghapusan super admin aktif terakhir menggunakan advisory transaction lock. Ini melengkapi pemeriksaan di Edge Functions dan melindungi jalur penghapusan melalui cascade Auth. Migration belum diterapkan di produksi.
+
 ## Status
 - Audit statis selesai; temuan dicatat.
 - Tidak ada perubahan pada database, akun, sesi, atau konten berita.
