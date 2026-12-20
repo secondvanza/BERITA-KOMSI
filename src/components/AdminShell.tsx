@@ -3,9 +3,9 @@ import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
 import {useEffect,useState} from 'react';
 import {supabase} from '@/lib/supabase';
-import {LayoutDashboard,Newspaper,FolderOpen,Image,CalendarDays,Users,Settings,LogOut,MessageSquare,Menu,X,ExternalLink,Clock3,Database,Bell,SearchCheck} from 'lucide-react';
+import {LayoutDashboard,Newspaper,FolderOpen,Image,CalendarDays,Users,Settings,LogOut,MessageSquare,Menu,X,ExternalLink,Clock3,Database,Bell,SearchCheck,ChartNoAxesCombined} from 'lucide-react';
 
-const nav=[['Dashboard','/admin/dashboard',LayoutDashboard],['SEO & Kualitas','/admin/seo',SearchCheck],['Berita','/admin/berita',Newspaper],['Antrean Editorial','/admin/antrian',Clock3],['Notifikasi','/admin/notifikasi',Bell],['Kategori','/admin/kategori',FolderOpen],['Tag','/admin/tag',FolderOpen],['Halaman','/admin/halaman',FolderOpen],['Media','/admin/media',Image],['Agenda','/admin/agenda',CalendarDays],['Komentar','/admin/komentar',MessageSquare],['Revisi','/admin/revisi',Newspaper],['Newsletter','/admin/newsletter',MessageSquare],['Aktivitas Admin','/admin/aktivitas',Clock3],['Backup Konten','/admin/backup',Database],['Pengguna','/admin/pengguna',Users],['Pengaturan','/admin/pengaturan',Settings]] as const;
+const nav=[['Dashboard','/admin/dashboard',LayoutDashboard],['Analitik Redaksi','/admin/analitik',ChartNoAxesCombined],['SEO & Kualitas','/admin/seo',SearchCheck],['Berita','/admin/berita',Newspaper],['Antrean Editorial','/admin/antrian',Clock3],['Notifikasi','/admin/notifikasi',Bell],['Kategori','/admin/kategori',FolderOpen],['Tag','/admin/tag',FolderOpen],['Halaman','/admin/halaman',FolderOpen],['Media','/admin/media',Image],['Agenda','/admin/agenda',CalendarDays],['Komentar','/admin/komentar',MessageSquare],['Revisi','/admin/revisi',Newspaper],['Newsletter','/admin/newsletter',MessageSquare],['Aktivitas Admin','/admin/aktivitas',Clock3],['Backup Konten','/admin/backup',Database],['Pengguna','/admin/pengguna',Users],['Pengaturan','/admin/pengaturan',Settings]] as const;
 const publicPaths=['/admin/login','/admin/accept-invitation','/admin/accept-password-reset','/admin/reset-password'];
 function canAccessAdminPath(role:string,path:string){
  if(['super_admin','admin'].includes(role))return true;
