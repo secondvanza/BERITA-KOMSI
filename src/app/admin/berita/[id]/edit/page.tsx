@@ -31,6 +31,9 @@ export default function EditArticle(){
  const[forbidden,setForbidden]=useState(false);
  const[loading,setLoading]=useState(true);
  const[saving,setSaving]=useState(false);
+ const[autoMessage,setAutoMessage]=useState('Perubahan otomatis tersimpan setelah jeda mengetik.');
+ const[hydrated,setHydrated]=useState(false);
+ const autoBusy=useRef(false);
 
  useEffect(()=>{
   let active=true;
@@ -53,17 +56,48 @@ export default function EditArticle(){
    setTitle(a.title||'');setExcerpt(a.excerpt||'');setContent(a.content);
    setCategory(a.category_id||'');setImage(a.featured_image||'');setSourceUrl(a.source_url||'');setStatus(a.status||'draft');setScheduledAt(localDate(a.scheduled_at));setPublishedAt(a.published_at||null);
    setCategories(c||[]);setTags(tagRows||[]);setSelectedTags((articleTagRows||[]).map((x:any)=>x.tag_id));
-   setLoading(false);
+   setLoading(false);setHydrated(true);
   })();
   return()=>{active=false};
  },[id,router]);
 
  useEffect(()=>{const next=getYouTubeThumbnail(sourceUrl);const previous=autoThumbnailRef.current;if(next){setImage(current=>!current||current===previous?next:current);autoThumbnailRef.current=next;}else{if(previous)setImage(current=>current===previous?'':current);autoThumbnailRef.current=null;}},[sourceUrl]);
 
+
+ async function saveDraftAutomatically(){
+  if(!supabase||!hydrated||saving||forbidden||!title.trim()||autoBusy.current)return;
+  autoBusy.current=true;
+  try{
+   const{data:{user}}=await supabase.auth.getUser();
+   if(!user)throw new Error('Sesi login berakhir.');
+   if(role==='journalist'&&authorId!==user.id)throw new Error('Anda hanya dapat menyunting berita milik sendiri.');
+   const{error}=await supabase.from('articles').update({
+    title:title.trim(),excerpt,content:content||{type:'doc',content:[]},
+    category_id:category||null,featured_image:image||null,source_url:sourceUrl.trim()||null
+   }).eq('id',id);
+   if(error)throw error;
+   const{error:deleteError}=await supabase.from('article_tags').delete().eq('article_id',id);
+   if(deleteError)throw deleteError;
+   if(selectedTags.length){
+    const{error:insertError}=await supabase.from('article_tags').insert(selectedTags.map(tag_id=>({article_id:id,tag_id})));
+    if(insertError)throw insertError;
+   }
+   setAutoMessage('Perubahan tersimpan otomatis pukul '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));
+  }catch(error:any){setAutoMessage('Autosave gagal: '+(error?.message||'periksa koneksi'))}
+  finally{autoBusy.current=false}
+ }
+ useEffect(()=>{
+  if(!hydrated||loading||saving||forbidden||!title.trim())return;
+  setAutoMessage('Ada perubahan yang belum tersimpan…');
+  const timer=window.setTimeout(()=>void saveDraftAutomatically(),1400);
+  return()=>window.clearTimeout(timer);
+ },[hydrated,loading,saving,forbidden,title,excerpt,content,category,image,sourceUrl,selectedTags]);
+
  async function save(){
   if(!supabase||forbidden||!title.trim())return;
   if(status==='scheduled'&&(!publishers.includes(role)||!scheduledAt||new Date(scheduledAt).getTime()<=Date.now())){setMsg('Pilih waktu publikasi di masa depan.');return}
   setSaving(true);setMsg('');
+  while(autoBusy.current)await new Promise(r=>window.setTimeout(r,100));
   const{data:{user}}=await supabase.auth.getUser();
   if(!user){setMsg('Sesi login berakhir. Silakan masuk kembali.');setSaving(false);return}
   if(role==='journalist'&&authorId!==user.id){setMsg('Anda hanya dapat menyunting berita milik sendiri.');setForbidden(true);setSaving(false);return}
@@ -91,6 +125,7 @@ export default function EditArticle(){
   <label>Tag berita</label><div style={tagBox}>{tags.length?tags.map(t=><label key={t.id} style={tagLabel}><input type="checkbox" checked={selectedTags.includes(t.id)} onChange={e=>setSelectedTags(v=>e.target.checked?[...v,t.id]:v.filter(x=>x!==t.id))}/>{t.name}</label>):<span className="muted">Belum ada tag.</span>}</div>
   <label>URL gambar utama</label><input value={image} onChange={e=>{autoThumbnailRef.current=null;setImage(e.target.value)}} style={field}/><p style={{fontSize:12,color:'#64748b',margin:'-12px 0 18px'}}>Jika gambar utama kosong dan tautan YouTube diisi, thumbnail YouTube akan terpasang otomatis sebagai gambar utama berita.</p>
   <label>Link embed YouTube (opsional)</label><input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://youtu.be/xxxxxxxxxxx atau https://www.youtube.com/watch?v=xxxxxxxxxxx" style={field}/><p style={{fontSize:12,color:"#64748b",margin:"-12px 0 18px"}}>Tempel tautan video YouTube agar pemutar video tampil langsung di halaman berita.</p>
+  <p aria-live="polite" style={{fontSize:13,color:'#64748b',margin:'4px 0 14px'}}>◉ {autoMessage}</p>
   <label>Status</label><select value={status} onChange={e=>setStatus(e.target.value)} style={field}>{(role==='journalist'?journalistStatuses:allStatuses).map(s=><option key={s} value={s}>{s}</option>)}</select>
   <label>Isi berita</label>{status==='scheduled'&&publishers.includes(role)&&<><label>Waktu publikasi</label><input type='datetime-local' min={localInput(new Date(Date.now()+60000))} value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)} style={field}/></>}<ArticleEditor value={content} onChange={setContent}/>
   {msg&&<p role="status">{msg}</p>}
