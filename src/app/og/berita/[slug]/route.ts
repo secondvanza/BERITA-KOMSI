@@ -44,7 +44,12 @@ async function serveImage(_request: Request, {params}: RouteContext, headOnly = 
     const isKomsiCloudinary = url.hostname === 'res.cloudinary.com' &&
       url.port === '' &&
       url.pathname.startsWith('/duapdtk9y/image/upload/');
-    return isKomsiStorage || isKomsiCloudinary;
+    // YouTube thumbnails are valid article featured images too. Allow only
+    // the official thumbnail host and a strict video-ID/thumbnail filename.
+    const isYouTubeThumbnail = url.hostname === 'img.youtube.com' &&
+      url.port === '' &&
+      /^\/vi\/[A-Za-z0-9_-]{11}\/(?:default|mqdefault|hqdefault|sddefault|maxresdefault)\.jpg$/.test(url.pathname);
+    return isKomsiStorage || isKomsiCloudinary || isYouTubeThumbnail;
   };
 
   if (!isAllowedImageUrl(imageUrl)) {
