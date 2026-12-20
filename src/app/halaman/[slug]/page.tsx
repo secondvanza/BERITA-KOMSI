@@ -8,7 +8,7 @@ import PublicFooter from '@/components/PublicFooter';
 export default async function Page({params}:{params:Promise<{slug:string}>}){
  const{slug}=await params;
  if(!supabase)notFound();
- const{data}=await supabase.from('pages').select('*').eq('slug',slug).eq('is_published',true).single();
+ const{data}=await supabase.from('pages').select('title,content').eq('slug',slug).eq('is_published',true).single();
  if(!data)notFound();
  const content=data.content?.type==='doc'?data.content:data.content?.text||'';
  return <><PublicHeader/><main className="container" style={{maxWidth:850,padding:'50px 0'}}>
@@ -28,6 +28,6 @@ function renderContent(doc:any):any{
  if(doc.type==='hardBreak')return <br/>;
  if(doc.type==='horizontalRule')return <hr/>;
  if(doc.type==='bulletList'||doc.type==='orderedList'){const Tag:any=doc.type==='bulletList'?'ul':'ol';return <Tag>{doc.content?.map((n:any,i:number)=><li key={i}>{renderContent(n.content)}</li>)}</Tag>}
- if(doc.type==='image')return <img src={doc.attrs?.src} alt={doc.attrs?.alt||''} style={{maxWidth:'100%'}}/>;
+ if(doc.type==='image'){const src=typeof doc.attrs?.src==='string'?doc.attrs.src:'';let safeSrc='';try{const parsed=new URL(src);if(parsed.protocol==='https:'||parsed.protocol==='http:')safeSrc=parsed.toString();}catch{}if(!safeSrc)return null;return <img src={safeSrc} alt={typeof doc.attrs?.alt==='string'?doc.attrs.alt.slice(0,200):''} loading="lazy" decoding="async" style={{maxWidth:'100%',height:'auto'}}/>;}
  return doc.content?renderContent(doc.content):null;
 }
