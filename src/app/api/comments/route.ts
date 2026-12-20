@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@supabase/supabase-js';
 import { allowPublicSubmission, isSameOrigin, validHoneypot } from '@/lib/public-abuse-guard';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -35,14 +35,17 @@ export async function POST(req: Request) {
   if (email && (email.length > 254 || !EMAIL_PATTERN.test(email))) {
     return NextResponse.json({ error: 'Alamat email tidak valid.' }, { status: 400 });
   }
-  if (!supabase) return NextResponse.json({ error: 'Layanan komentar belum tersedia.' }, { status: 503 });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return NextResponse.json({ error: 'Layanan komentar belum tersedia.' }, { status: 503 });
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const { data: article, error: articleError } = await supabase.from('articles')
+  const { data: article, error: articleError } = await admin.from('articles')
     .select('id').eq('id', articleId).eq('status', 'published')
     .not('published_at', 'is', null).lte('published_at', new Date().toISOString()).maybeSingle();
   if (articleError || !article) return NextResponse.json({ error: 'Berita tidak ditemukan atau belum diterbitkan.' }, { status: 404 });
 
-  const { error } = await supabase.from('comments').insert({
+  const { error } = await admin.from('comments').insert({
     article_id: articleId, name, email: email || null, body: comment, status: 'pending',
   });
   if (error) return NextResponse.json({ error: 'Komentar belum dapat dikirim. Silakan coba lagi.' }, { status: 400 });
