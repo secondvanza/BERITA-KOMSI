@@ -16,7 +16,8 @@ export default function NewArticle(){
  const[scheduled,setScheduled]=useState('');const[categories,setCategories]=useState<any[]>([]);const[tags,setTags]=useState<any[]>([]);const[selectedTags,setSelectedTags]=useState<string[]>([]);
  const[role,setRole]=useState('');const[busy,setBusy]=useState(false);const[message,setMessage]=useState('');const[autoMessage,setAutoMessage]=useState('Draft otomatis akan aktif setelah judul diisi.');
  const[autoDraftId,setAutoDraftId]=useState<string|null>(null);
- const fileInputRef=useRef<HTMLInputElement>(null);\n const autoBusy=useRef(false);const autoPending=useRef(false);const draftIdRef=useRef<string|null>(null);const finalizing=useRef(false);
+ const fileInputRef=useRef<HTMLInputElement>(null);
+ const autoBusy=useRef(false);const autoPending=useRef(false);const draftIdRef=useRef<string|null>(null);const finalizing=useRef(false);
  const latest=useRef<Snapshot>({title:'',excerpt:'',content:null,category:'',image:'',source:'',sourceUrl:'',tags:[]});
  latest.current={title,excerpt,content,category,image,source,sourceUrl,tags:selectedTags};
 
@@ -175,5 +176,6 @@ export default function NewArticle(){
 }
 const input:React.CSSProperties={display:'block',width:'100%',padding:12,border:'1px solid #ddd',borderRadius:7,margin:'7px 0 18px'};
 const button:React.CSSProperties={padding:'12px 18px',border:'1px solid #ddd',borderRadius:7,fontWeight:800,cursor:'pointer'};
-const filePickerButton:React.CSSProperties={display:'flex',alignItems:'center',gap:12,width:'100%',maxWidth:360,padding:'15px 18px',border:'1px solid #b91c1c',borderRadius:10,background:'#fff7f7',color:'#991b1b',fontWeight:800,cursor:'pointer',textAlign:'left',transition:'background .15s ease,border-color .15s ease',};\nconst tagBox:React.CSSProperties={display:'flex',gap:12,flexWrap:'wrap',padding:12,border:'1px solid #ddd',borderRadius:7,margin:'7px 0 18px'};
+const filePickerButton:React.CSSProperties={display:'flex',alignItems:'center',gap:12,width:'100%',maxWidth:360,padding:'15px 18px',border:'1px solid #b91c1c',borderRadius:10,background:'#fff7f7',color:'#991b1b',fontWeight:800,cursor:'pointer',textAlign:'left',transition:'background .15s ease,border-color .15s ease',};
+const tagBox:React.CSSProperties={display:'flex',gap:12,flexWrap:'wrap',padding:12,border:'1px solid #ddd',borderRadius:7,margin:'7px 0 18px'};
 const tagLabel:React.CSSProperties={display:'inline-flex',alignItems:'center',gap:6,fontSize:14};
