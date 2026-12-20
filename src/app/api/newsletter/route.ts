@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { allowPublicSubmission, isSameOrigin, validHoneypot } from '@/lib/public-abuse-guard';
+import { allowPublicSubmission, isSameOrigin, readJsonWithinLimit, validHoneypot } from '@/lib/public-abuse-guard';
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return NextResponse.json({ error: 'Permintaan tidak diizinkan.' }, { status: 403 });
   if (!req.headers.get('content-type')?.includes('application/json')) {
     return NextResponse.json({ error: 'Format permintaan tidak didukung.' }, { status: 415 });
   }
-  const length = Number(req.headers.get('content-length') || 0);
-  if (length > 2048) return NextResponse.json({ error: 'Permintaan terlalu besar.' }, { status: 413 });
-
-  const body = await req.json().catch(() => null);
-  if (!body || !validHoneypot(body.website)) return NextResponse.json({ ok: true });
+  const parsed = await readJsonWithinLimit(req, 2048);
+  if (!parsed.ok && parsed.reason === 'too_large') return NextResponse.json({ error: 'Permintaan terlalu besar.' }, { status: 413 });
+  if (!parsed.ok || !parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) return NextResponse.json({ error: 'Data pendaftaran tidak valid.' }, { status: 400 });
+  const body = parsed.value;
+  if (!validHoneypot(body.website)) return NextResponse.json({ ok: true });
   const startedAt = Number(body.started_at);
   if (!Number.isFinite(startedAt) || Date.now() - startedAt < 2500 || Date.now() - startedAt > 86400000) {
     return NextResponse.json({ error: 'Silakan coba kembali.' }, { status: 400 });
