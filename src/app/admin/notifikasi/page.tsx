@@ -35,7 +35,7 @@ export default function NotificationsPage(){
  useEffect(()=>{
   if(!supabase){void load();return}
   let active=true;
-  let channel:ReturnType<typeof supabase.channel>|null=null;
+  let channel:ReturnType<NonNullable<typeof supabase>['channel']>|null=null;
   const connect=async()=>{
    await load();
    const{data:{user}}=await supabase.auth.getUser();
