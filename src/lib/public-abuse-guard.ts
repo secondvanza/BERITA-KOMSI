@@ -32,3 +32,36 @@ export function allowPublicSubmission(req: Request, scope: string, limit: number
 export function validHoneypot(value: unknown): boolean {
   return typeof value === 'string' && value.trim() === '';
 }
+
+
+export async function readJsonWithinLimit(
+  req: Request,
+  maxBytes: number,
+): Promise<{ ok: true; value: any } | { ok: false; reason: 'too_large' | 'invalid' }> {
+  const declaredLength = Number(req.headers.get('content-length') || 0);
+  if (declaredLength > maxBytes) return { ok: false, reason: 'too_large' };
+  if (!req.body) return { ok: false, reason: 'invalid' };
+
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel();
+        return { ok: false, reason: 'too_large' };
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false, reason: 'invalid' };
+  } finally {
+    reader.releaseLock();
+  }
+}
