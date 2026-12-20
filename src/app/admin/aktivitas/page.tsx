@@ -14,7 +14,7 @@ export default function ActivityPage(){
   if(!filtered.length)return;
   const cell=(value:unknown)=>{
    let valueText=value==null?'':String(value);
-   if(/^[=+\\-@\\t\\r]/.test(valueText))valueText="'"+valueText;
+   if(['=','+','-','@','\\t','\\r'].includes(valueText.charAt(0)))valueText="'"+valueText;
    return '"'+valueText.replaceAll('"','""')+'"';
   };
   const header=['Waktu','Pelaku','Aksi','Jenis Entitas','ID Entitas','Detail'];
