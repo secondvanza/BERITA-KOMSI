@@ -20,12 +20,14 @@ export default function Media(){
  const[sort,setSort]=useState('newest');
  async function load(){
   if(!supabase)return;
-  const[{data,error},{data:{user}}]=await Promise.all([
-   supabase.from('media').select('*').order('created_at',{ascending:false}),
-   supabase.auth.getUser()
-  ]);
-  if(error)setMsg('Gagal memuat pustaka media: '+error.message);
-  else {setRows(data||[]);setAltDrafts(Object.fromEntries((data||[]).map((item:any)=>[item.id,item.alt_text||''])))}
+  const{data:{user}}=await supabase.auth.getUser();
+  const all:any[]=[];let offset=0;const batchSize=500;
+  while(true){
+   const{data,error}=await supabase.from('media').select('*').order('created_at',{ascending:false}).range(offset,offset+batchSize-1);
+   if(error){setMsg('Gagal memuat pustaka media: '+error.message);break}
+   const batch=data||[];all.push(...batch);if(batch.length<batchSize)break;offset+=batchSize;
+  }
+  if(all.length||!rows.length){setRows(all);setAltDrafts(Object.fromEntries(all.map((item:any)=>[item.id,item.alt_text||''])))}
   if(user){
    const{data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).maybeSingle();
    setRole(profile?.role||'');
