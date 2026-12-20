@@ -58,9 +58,9 @@ export default async function Detail({params}:{params:Promise<{slug:string}>}){
  const category=categoryResult.data;
  const tagLinks=tagResult.data||[];
  const comments=commentResult.data||[];
- return <><PublicHeader/><ArticleViewTracker articleId={a.id}/><main className="container" style={{maxWidth:850,padding:'45px 0 80px'}}>
+ return <><PublicHeader/><ArticleViewTracker articleId={a.id}/><main className="container article-detail" style={{maxWidth:850,padding:'45px 0 80px'}}>
   <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
-  <h1 style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
+  <h1 className="article-detail-title" style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
   <SocialShare title={a.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+a.slug+'?share=komsi-og2-'+encodeURIComponent(a.slug)}/>
   {a.featured_image&&<img src={a.featured_image} alt={a.title} style={{width:'100%',height:'auto',maxHeight:520,objectFit:'cover',borderRadius:12,margin:'22px 0'}}/>}
