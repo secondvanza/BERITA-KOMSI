@@ -138,7 +138,9 @@ async function serveImage(_request: Request, {params}: RouteContext, headOnly = 
       'Content-Disposition': 'inline; filename="komsi-social-preview.jpg"',
     });
 
-    return new Response(headOnly ? null : imageBytes, {status: 200, headers});
+    const responseBody = headOnly ? null : new Uint8Array(imageBytes.length);
+    if (responseBody) responseBody.set(imageBytes);
+    return new Response(responseBody, {status: 200, headers});
   } catch {
     return new Response('Image render failed', {status: 502, headers: {'Cache-Control': 'no-store'}});
   }
