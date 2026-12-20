@@ -21,6 +21,8 @@ export default function NotificationsPage(){
  const[loading,setLoading]=useState(true);
  const[busy,setBusy]=useState(false);
  const[message,setMessage]=useState('');
+ const[filter,setFilter]=useState('all');
+ const[search,setSearch]=useState('');
  const load=useCallback(async()=>{
   if(!supabase){setMessage('Layanan database belum tersedia.');setLoading(false);return}
   const{data:{user}}=await supabase.auth.getUser();
@@ -34,6 +36,7 @@ export default function NotificationsPage(){
  },[]);
  useEffect(()=>{void load()},[load]);
  const unread=items.filter(item=>!item.is_read).length;
+ const visible=items.filter(item=>(filter==='all'||(filter==='unread'?!item.is_read:item.is_read))&&(!search.trim()||(item.title+' '+item.message).toLowerCase().includes(search.trim().toLowerCase())));
  async function markAllRead(){
   if(!supabase||busy||!unread)return;
   setBusy(true);setMessage('');
@@ -68,6 +71,7 @@ export default function NotificationsPage(){
    <div style={{padding:15,border:'1px solid #eee',borderRadius:10,background:'white'}}><span className="muted" style={{fontSize:12}}>Total tersimpan</span><strong style={{display:'block',fontSize:26,marginTop:4}}>{items.length}</strong></div>
   </div>
   {message&&<p role="status" style={{padding:12,background:'#fff7ed',borderRadius:8}}>{message}</p>}
+  <div style={{display:'flex',gap:9,flexWrap:'wrap',marginBottom:12}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari notifikasi…" aria-label="Cari notifikasi" style={{padding:10,border:'1px solid #ddd',borderRadius:8,flex:'1 1 230px'}}/><select value={filter} onChange={e=>setFilter(e.target.value)} aria-label="Filter notifikasi" style={{padding:10,border:'1px solid #ddd',borderRadius:8,background:'white'}}><option value="all">Semua notifikasi</option><option value="unread">Belum dibaca</option><option value="read">Sudah dibaca</option></select></div>
   <div style={{background:'white',border:'1px solid #eee',borderRadius:12,overflow:'hidden'}}>
    {loading?<p style={{padding:18}}>Memuat notifikasi…</p>:items.length?items.map(item=>{
     const Icon=iconFor(item.notification_type);
