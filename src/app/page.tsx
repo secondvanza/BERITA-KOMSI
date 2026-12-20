@@ -16,7 +16,7 @@ export default async function Home(){
   supabase.from('events').select('id,title,slug,location,starts_at,ends_at,description,cover_image').eq('status','published').or('starts_at.gte.'+new Date().toISOString()+',starts_at.is.null,ends_at.gte.'+new Date().toISOString()).order('starts_at',{ascending:true,nullsFirst:false}).limit(3)
  ]):[{data:[]},{data:[]},{data:[]}];
  const news=(articles||[]) as Article[];const hero=news[0];const upcoming=events||[];
- return <><PublicHeader/><main className="container" style={{paddingTop:34,paddingBottom:70}}>
+ return <><PublicHeader/><main className="container public-homepage" style={{paddingTop:34,paddingBottom:70}}>
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:16}}><span className="eyebrow">Sorotan KOMSI</span><span className="muted" style={{fontSize:12}}>PORTAL BERITA RESMI KOMUNITAS SENI</span></div>
   {hero?<section className="home-hero-grid" style={{display:'grid',gridTemplateColumns:'minmax(0,1.55fr) minmax(260px,.8fr)',gap:24}}>
    <Link href={'/berita/'+hero.slug} aria-label={'Baca '+hero.title} style={{backgroundColor:'#171717',color:'white',borderRadius:12,overflow:'hidden',minHeight:360,display:'flex',flexDirection:'column',justifyContent:'end',padding:30,backgroundImage:hero.featured_image?'linear-gradient(0deg,rgba(0,0,0,.88),rgba(0,0,0,.08)),url('+hero.featured_image+')':'linear-gradient(135deg,#242424,#111 65%,#9f1822)',backgroundSize:'cover',backgroundPosition:'center'}}>
