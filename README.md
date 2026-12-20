@@ -1,6 +1,6 @@
-# KOMSI NEWS
+# KOMINFO [KOMSI INFO]
 
-Portal berita Komunitas Seni KOMSI dengan Next.js App Router, TypeScript, Tailwind CSS, Supabase Auth, Postgres, Storage, dan Edge Functions.
+Portal informasi Komunitas Seni KOMSI dengan Next.js App Router, TypeScript, Tailwind CSS, Supabase Auth, Postgres, Storage, dan Edge Functions.
 
 ## Fitur
 - Portal berita publik, arsip kategori, halaman artikel, agenda, dan profil organisasi.
