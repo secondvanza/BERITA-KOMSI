@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 import {Eye,TrendingUp,Newspaper,CalendarDays,RefreshCw} from 'lucide-react';
 
@@ -12,7 +12,7 @@ export default function EditorialAnalytics(){
  const[loading,setLoading]=useState(true);
  const[error,setError]=useState('');
  const[updated,setUpdated]=useState<Date|null>(null);
- async function load(){
+ const load=useCallback(async()=>{
   if(!supabase){setError('Koneksi database tidak tersedia.');setLoading(false);return}
   setLoading(true);setError('');
   const since=new Date(Date.now()-period*24*60*60*1000).toISOString();
@@ -20,8 +20,8 @@ export default function EditorialAnalytics(){
   if(error){setError('Data statistik tidak dapat dimuat: '+error.message);setRows([])}
   else{setRows((data||[]) as unknown as ViewRow[]);setUpdated(new Date())}
   setLoading(false);
- }
- useEffect(()=>{void load()},[period]);
+ },[period]);
+ useEffect(()=>{void load()},[load]);
  const summary=useMemo(()=>{
   const days=Array.from({length:period},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(period-1-i));return {key:d.toISOString().slice(0,10),label:d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}),count:0}});
   const dayMap=new Map(days.map(d=>[d.key,d]));
