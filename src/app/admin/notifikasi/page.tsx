@@ -21,9 +21,10 @@ export default function NotificationsPage(){
  const[busy,setBusy]=useState(false);
  const[message,setMessage]=useState('');
  const[realtimeStatus,setRealtimeStatus]=useState('Menghubungkan…');
+ const client=supabase;
  const load=useCallback(async()=>{
   if(!supabase){setMessage('Layanan database belum tersedia.');setLoading(false);return}
-  const{data:{user}}=await supabase.auth.getUser();
+  const{data:{user}}=await client.auth.getUser();
   if(!user){setItems([]);setLoading(false);return}
   const{data,error}=await supabase.from('notifications')
    .select('id,article_id,notification_type,title,message,href,is_read,created_at')
@@ -33,14 +34,14 @@ export default function NotificationsPage(){
   setLoading(false);
  },[]);
  useEffect(()=>{
-  if(!supabase){void load();return}
+  if(!client){void load();return}
   let active=true;
-  let channel:ReturnType<NonNullable<typeof supabase>['channel']>|null=null;
+  let channel:ReturnType<typeof client.channel>|null=null;
   const connect=async()=>{
    await load();
    const{data:{user}}=await supabase.auth.getUser();
    if(!active||!user)return;
-   channel=supabase.channel('admin-notifications-'+user.id)
+   channel=client.channel('admin-notifications-'+user.id)
     .on('postgres_changes',{
      event:'INSERT',schema:'public',table:'notifications',
      filter:'recipient_id=eq.'+user.id,
@@ -56,7 +57,7 @@ export default function NotificationsPage(){
   void connect();
   return()=>{
    active=false;
-   if(channel)void supabase.removeChannel(channel);
+   if(channel)void client.removeChannel(channel);
   };
  },[load]);
  const unread=items.filter(item=>!item.is_read).length;
