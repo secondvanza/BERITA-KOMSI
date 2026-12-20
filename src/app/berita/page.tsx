@@ -21,7 +21,7 @@ export default async function Berita({searchParams}:{searchParams:Promise<Search
   supabase&&selectedCategory?supabase.from('categories').select('id').eq('slug',selectedCategory).maybeSingle():Promise.resolve({data:null})
  ]);
  const categoryId=categoryResult.data?.id;
- let query:any=supabase?supabase.from('articles').select('id,title,slug,excerpt,featured_image,published_at,categories(name,slug)',{count:'exact'}).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()):null;
+ let query:any=supabase?supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at,categories(name,slug)',{count:'exact'}).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()):null;
  if(query&&categoryId)query=query.eq('category_id',categoryId);
  if(query&&safe)query=query.or('title.ilike.%'+safe+'%,excerpt.ilike.%'+safe+'%');
  const {data,count,error}=query?await query.order('published_at',{ascending:false}).range((page-1)*PAGE_SIZE,page*PAGE_SIZE-1):{data:[],count:0,error:null};
@@ -54,3 +54,5 @@ export default async function Berita({searchParams}:{searchParams:Promise<Search
   </nav>}</>}
  </main>{!embedArchive&&<PublicFooter/>}</>;
 }
+
+function youtubeId(url:string|null|undefined):string|null{if(!url)return null;try{const parsed=new URL(url);if(!['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtube-nocookie.com'].includes(parsed.hostname))return null;const id=parsed.hostname.includes('youtu.be')?parsed.pathname.split('/').filter(Boolean)[0]:parsed.pathname==='/watch'?parsed.searchParams.get('v'):parsed.pathname.split('/').filter(Boolean).at(-1);return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;}catch{return null;}}
