@@ -9,7 +9,8 @@ type Article={id:string;title:string;slug:string;excerpt:string|null;featured_im
 const categoryOf=(value:any)=>Array.isArray(value)?value[0]:value;
 const dateLabel=(value:string|null)=>value?new Date(value).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}):'';
 const eventDate=(value:string|null)=>value?new Date(value).toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short',timeZone:'Asia/Jakarta'}):'Jadwal menyusul';
-const youtubeId=(value:string|null)=>{if(!value)return null;try{const u=new URL(value);const id=u.hostname.includes('youtu.be')?u.pathname.slice(1):u.searchParams.get('v')||u.pathname.match(/\\/(?:embed|shorts)\\/([^/?]+)/)?.[1];return id&&/^[a-zA-Z0-9_-]{11}$/.test(id)?id:null}catch{return null}};\nconst articleImage=(a:Article)=>a.featured_image||(youtubeId(a.source_url)?`https://img.youtube.com/vi/${youtubeId(a.source_url)}/hqdefault.jpg`:null);\nconst plainText=(value:string|null)=>String(value||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+const youtubeId=(value:string|null)=>{if(!value)return null;try{const u=new URL(value);const id=u.hostname.includes('youtu.be')?u.pathname.slice(1):u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1];return id&&/^[a-zA-Z0-9_-]{11}$/.test(id)?id:null}catch{return null}};
+const articleImage=(a:Article)=>a.featured_image||(youtubeId(a.source_url)?`https://img.youtube.com/vi/${youtubeId(a.source_url)}/hqdefault.jpg`:null);
 
 export default async function Home({searchParams}:{searchParams:Promise<{embed?:string}>}){
  const params=await searchParams;
