@@ -67,7 +67,12 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
  const comments=commentResult.data||[];
  const relatedArticles=relatedResult.data||[];
  return <>{embedded&&<EmbedTopNavigation/>}{!embedded&&<PublicHeader/>}<ArticleViewTracker articleId={a.id}/><main className={'container article-detail'+(embedded?' embed-article':'')} style={{maxWidth:850,padding:embedded?'20px 0 35px':'45px 0 80px'}}> 
-  <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
+   <div style={{marginBottom:22}}>
+   <a href="https://sites.google.com/view/ukmkomsi/beranda" aria-label="Kembali ke beranda website KOMSI di Google Sites" style={{display:'inline-flex',alignItems:'center',gap:9,padding:'11px 17px',borderRadius:999,background:'#b91c2c',color:'#fff',fontSize:14,fontWeight:700,textDecoration:'none',boxShadow:'0 3px 10px rgba(185,28,44,.16)'}}>
+    <span aria-hidden="true" style={{fontSize:17,lineHeight:1}}>⌂</span> Ke Beranda KOMSI
+   </a>
+  </div>
+ <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
   <h1 className="article-detail-title" style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
   <SocialShare title={a.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+a.slug+'?share=komsi-og2-'+encodeURIComponent(a.slug)}/>
