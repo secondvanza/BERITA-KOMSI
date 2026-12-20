@@ -14,7 +14,7 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  const[{slug},{share}]=await Promise.all([params,searchParams]);
  const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app';
  if(!supabase)return {title:'Berita KOMSI',metadataBase:new URL(siteUrl)};
- const{data}=await supabase.from('articles').select('title,excerpt,featured_image,published_at').eq('slug',slug).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).maybeSingle();
+ const{data}=await supabase.from('articles').select('title,excerpt,featured_image,source_url,published_at').eq('slug',slug).eq('status','published').not('published_at','is',null).lte('published_at',new Date().toISOString()).maybeSingle();
  if(!data)return {title:'Berita tidak ditemukan | KOMSI',metadataBase:new URL(siteUrl)};
  const title=data.title+' | KOMSI';
  const description=(data.excerpt||'Berita dan informasi terbaru dari KOMSI').replace(/\s+/g,' ').slice(0,160);
@@ -29,13 +29,16 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  // When an editor replaces a featured image, social crawlers receive a new URL
  // instead of a previously cached preview for the same article slug.
  const imageVersion=createHash('sha256')
-  .update(String(data.featured_image||'')+'|'+String(data.published_at||''))
+  .update(String(data.featured_image||'')+'|'+String(data.source_url||'')+'|'+String(data.published_at||''))
   .digest('hex').slice(0,16);
  const ogImage=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl);
  ogImage.searchParams.set('v',imageVersion);
+ const videoThumbnail=youtubeId(data.source_url);
  const images=data.featured_image
   ? [{url:ogImage.toString(),alt:data.title,width:1200,height:630}]
-  : [];
+  : videoThumbnail
+   ? [{url:'https://img.youtube.com/vi/'+videoThumbnail+'/hqdefault.jpg',alt:data.title,width:480,height:360}]
+   : [];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
