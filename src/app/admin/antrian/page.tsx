@@ -13,7 +13,7 @@ const stages: {id:Stage;label:string;help:string}[]=[
 ];
 const editors=['super_admin','admin','editor','editor_in_chief'];
 export default function EditorialQueue(){
- const[rows,setRows]=useState<any[]>([]);const[role,setRole]=useState('');const[userId,setUserId]=useState('');const[loading,setLoading]=useState(true);const[busy,setBusy]=useState<string|null>(null);const[msg,setMsg]=useState('');const[filter,setFilter]=useState<Stage>('in_review');
+ const[rows,setRows]=useState<any[]>([]);const[role,setRole]=useState('');const[userId,setUserId]=useState('');const[loading,setLoading]=useState(true);const[busy,setBusy]=useState<string|null>(null);const[msg,setMsg]=useState('');const[filter,setFilter]=useState<Stage>('in_review');const[search,setSearch]=useState('');
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);return}
   const{data:{user}}=await supabase.auth.getUser();if(!user){setLoading(false);return}setUserId(user.id);
@@ -24,7 +24,7 @@ export default function EditorialQueue(){
   setRole(profile?.role||'');if(error)setMsg('Gagal memuat antrean: '+error.message);setRows(data||[]);setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
- const visible=rows.filter(r=>r.status===filter&&(role!=='journalist'||r.author_id===userId));
+ const visible=rows.filter(r=>r.status===filter&&(role!=='journalist'||r.author_id===userId)&&(!search.trim()||(r.title||'').toLowerCase().includes(search.trim().toLowerCase())));
  const counts=stages.reduce((acc,s)=>({...acc,[s.id]:rows.filter(r=>r.status===s.id&&(role!=='journalist'||r.author_id===userId)).length}),{} as Record<Stage,number>);
  async function changeStatus(article:any,next:Stage|'published'){
   if(!supabase||busy)return;
@@ -47,6 +47,7 @@ export default function EditorialQueue(){
  }
  return <><div className="eyebrow">Alur kerja redaksi</div><h1>Antrean Editorial</h1><p className="muted">Pantau posisi setiap naskah dari draft hingga siap diterbitkan. Status publikasi hanya berubah setelah tindakan redaksi.</p>
  {msg&&<p role="status" style={{padding:12,background:'#fff7ed',borderRadius:8}}>{msg}</p>}
+ <div style={{display:'flex',gap:9,alignItems:'center',flexWrap:'wrap',margin:'14px 0'}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Cari judul naskah dalam tahap ini…" aria-label="Cari judul naskah" style={{padding:10,border:'1px solid #ddd',borderRadius:8,width:340,maxWidth:'100%'}}/><button onClick={()=>void load()} disabled={loading||!!busy}>Muat ulang antrean</button></div>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,margin:'18px 0'}}>
  {stages.map(s=><button key={s.id} onClick={()=>setFilter(s.id)} aria-pressed={filter===s.id} style={{textAlign:'left',padding:14,border:'1px solid '+(filter===s.id?'#c91f2c':'#e5e5e5'),borderRadius:10,background:filter===s.id?'#fff5f5':'white',cursor:'pointer'}}><span style={{display:'block',fontSize:12,color:'#666'}}>{s.label}</span><strong style={{display:'block',fontSize:24,marginTop:4}}>{counts[s.id]||0}</strong></button>)}
  </div>
