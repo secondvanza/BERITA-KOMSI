@@ -6,15 +6,19 @@ import {Download,RefreshCw,FileSpreadsheet,CalendarRange} from 'lucide-react';
 type Article={id:string;title:string|null;status:string;author_id:string|null;created_at:string;published_at:string|null};
 type Profile={id:string;full_name:string|null};
 const labels:Record<string,string>={draft:'Draft',in_review:'Menunggu review',revision:'Revisi',ready_to_publish:'Siap terbit',scheduled:'Terjadwal',published:'Terbit',archived:'Arsip'};
-const csvCell=(v:unknown)=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const csvCell=(v:unknown)=>{let value=String(v??'');if(/^[=+\\-@\\t\\r]/.test(value))value="'"+value;return '"'+value.replace(/"/g,'""')+'"'};
 export default function EditorialReportsPage(){
  const[articles,setArticles]=useState<Article[]>([]);const[profiles,setProfiles]=useState<Profile[]>([]);const[month,setMonth]=useState(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});const[loading,setLoading]=useState(true);const[msg,setMsg]=useState('');
  async function load(){
   if(!supabase){setMsg('Koneksi database tidak tersedia.');setLoading(false);return}
   setLoading(true);setMsg('');
-  const{data,error}=await supabase.from('articles').select('id,title,status,author_id,created_at,published_at').order('created_at',{ascending:false}).limit(1000);
-  if(error){setMsg('Gagal memuat laporan: '+error.message);setArticles([]);setLoading(false);return}
-  const rows=(data||[]) as Article[];setArticles(rows);
+  const rows:Article[]=[];let offset=0;const batchSize=500;
+  while(true){
+   const{data,error}=await supabase.from('articles').select('id,title,status,author_id,created_at,published_at').order('created_at',{ascending:false}).range(offset,offset+batchSize-1);
+   if(error){setMsg('Gagal memuat laporan: '+error.message);setArticles([]);setLoading(false);return}
+   const batch=(data||[]) as Article[];rows.push(...batch);if(batch.length<batchSize)break;offset+=batchSize;
+  }
+  setArticles(rows);
   const ids=Array.from(new Set(rows.map(a=>a.author_id).filter((x):x is string=>!!x)));
   if(ids.length){const{data:people,error:profileError}=await supabase.from('profiles').select('id,full_name').in('id',ids);if(!profileError)setProfiles((people||[]) as Profile[])}
   else setProfiles([]);
@@ -43,7 +47,7 @@ export default function EditorialReportsPage(){
    {loading?<p>Memuat data laporan…</p>:authorStats.length?<div style={{overflowX:'auto',marginTop:12}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:13,minWidth:650}}><thead><tr style={{textAlign:'left',borderBottom:'1px solid #ddd'}}>{['Penulis','Naskah dibuat','Terbit','Review','Revisi','Draft','Siap terbit'].map(x=><th key={x} style={{padding:'11px 8px',whiteSpace:'nowrap'}}>{x}</th>)}</tr></thead><tbody>{authorStats.map(a=><tr key={a.id} style={{borderBottom:'1px solid #eee'}}><td style={{padding:'12px 8px',fontWeight:650}}>{a.name}</td>{[a.created,a.published,a.review,a.revision,a.draft,a.ready].map((v,i)=><td key={i} style={{padding:'12px 8px'}}>{v}</td>)}</tr>)}</tbody></table></div>:<p style={sub}>Tidak ada aktivitas penulis pada periode ini.</p>}
   </section>
   <section style={{...card,marginTop:14}}><h2 style={h2}>Status naskah yang dibuat</h2><p style={sub}>Status terkini dari naskah yang tanggal pembuatannya berada pada periode terpilih.</p>{loading?<p>Memuat…</p>:Object.keys(statusCounts).length?Object.entries(statusCounts).sort((a,b)=>b[1]-a[1]).map(([s,n])=><div key={s} style={{display:'flex',justifyContent:'space-between',padding:'10px 0',borderBottom:'1px solid #eee',fontSize:13}}><span>{labels[s]||s}</span><strong>{n}</strong></div>):<p style={sub}>Belum ada naskah dibuat pada periode ini.</p>}</section>
-  <p style={{fontSize:12,color:'#64748b',marginTop:14}}>Catatan: laporan menggunakan maksimal 1.000 artikel terbaru yang dapat diakses akun. Status naskah mencerminkan status saat laporan dibuka, bukan riwayat perubahan status. Ekspor CSV berisi rekap yang sedang ditampilkan.</p>
+  <p style={{fontSize:12,color:'#64748b',marginTop:14}}>Catatan: laporan memuat seluruh artikel yang dapat diakses akun melalui pengambilan data bertahap. Status naskah mencerminkan status saat laporan dibuka, bukan riwayat perubahan status. Ekspor CSV berisi rekap yang sedang ditampilkan.</p>
  </div>
 }
 const card:React.CSSProperties={background:'#fff',border:'1px solid #ececec',borderRadius:12,padding:17};
