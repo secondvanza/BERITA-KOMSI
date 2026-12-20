@@ -33,7 +33,7 @@ export default async function Berita({searchParams}:{searchParams:Promise<Search
  return <>{!embedArchive&&<PublicHeader/>}<main className={'container public-listing archive-page'+(embedArchive?' embed-archive':'')} style={{padding:embedArchive?'18px 0 28px':'45px 0 70px'}}> 
   <div className="public-page-heading"><span className="eyebrow">Arsip publikasi</span><h1 className="section-title">Semua Berita</h1><p className="muted">Kabar terbaru, karya, dan kegiatan warga KOMSI.</p></div>
   <div className="archive-toolbar">
-   <form action="/berita" className="archive-search"><input name="q" defaultValue={term} maxLength={100} placeholder="Cari judul atau isi berita…" aria-label="Cari berita"/>{selectedCategory&&<input type="hidden" name="kategori" value={selectedCategory}/>}<button type="submit">Cari berita</button></form>
+   <form action="/berita" className="archive-search"><input name="q" defaultValue={term} maxLength={100} placeholder="Cari judul atau isi berita…" aria-label="Cari berita"/>{selectedCategory&&<input type="hidden" name="kategori" value={selectedCategory}/>}{embedArchive&&<input type="hidden" name="embed" value="archive"/>}<button type="submit">Cari berita</button></form>
    <span className="archive-count">{count||0} berita ditemukan</span>
   </div>
   <nav className="archive-categories" aria-label="Filter kategori"><Link className={!selectedCategory?'active':''} href={embedArchive?'/berita?embed=archive':'/berita'}>Semua</Link>{(categories||[]).map((c:any)=><Link key={c.id} className={selectedCategory===c.slug?'active':''} href={'/berita?kategori='+encodeURIComponent(c.slug)+(embedArchive?'&embed=archive':'')}>{c.name}</Link>)}</nav>
