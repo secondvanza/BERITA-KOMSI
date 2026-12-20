@@ -20,7 +20,7 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
-  openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,siteName:'KOMSI NEWS'},
+  openGraph:{type:'article',locale:'id_ID',title,description,url:canonical,images,siteName:'KOMINFO [KOMSI INFO]'},
   twitter:{card:previewImage?'summary_large_image':'summary',title,description,images:previewImage?[{url:previewImage,alt:title,width:1200,height:630}]:[]},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
