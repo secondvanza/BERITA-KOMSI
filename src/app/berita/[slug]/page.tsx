@@ -54,10 +54,12 @@ export default async function Detail({params}:{params:Promise<{slug:string}>}){
   a.category_id?supabase.from('categories').select('name,slug').eq('id',a.category_id).maybeSingle():Promise.resolve({data:null}),
   supabase.from('article_tags').select('tags(name,slug)').eq('article_id',a.id),
   supabase.from('comments').select('id,name,body,created_at').eq('article_id',a.id).eq('status','approved').order('created_at',{ascending:false}),
+  (a.category_id?supabase.from('articles').select('id,title,slug,excerpt,featured_image,published_at').eq('status','published').eq('category_id',a.category_id):supabase.from('articles').select('id,title,slug,excerpt,featured_image,published_at').eq('status','published')).neq('id',a.id).not('published_at','is',null).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(3),
  ]);
  const category=categoryResult.data;
  const tagLinks=tagResult.data||[];
  const comments=commentResult.data||[];
+ const relatedArticles=relatedResult.data||[];
  return <><PublicHeader/><ArticleViewTracker articleId={a.id}/><main className="container article-detail" style={{maxWidth:850,padding:'45px 0 80px'}}>
   <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
   <h1 className="article-detail-title" style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
@@ -68,6 +70,7 @@ export default async function Detail({params}:{params:Promise<{slug:string}>}){
   {!!tagLinks.length&&<nav aria-label="Tag berita" style={{display:'flex',gap:8,flexWrap:'wrap',margin:'18px 0 24px'}}>{tagLinks.map((item:any)=><a key={item.tags?.slug||item.tags?.name} href={'/tag/'+item.tags?.slug} style={{border:'1px solid #e5e7eb',borderRadius:999,padding:'5px 12px',fontSize:13,color:'#b91c2c',textDecoration:'none'}}>#{item.tags?.name}</a>)}</nav>}
   <div className="article-content" style={{fontSize:17,lineHeight:1.9,overflowWrap:'anywhere'}}>{renderContent(a.content)}</div>
   {a.source_name&&<p className="muted" style={{marginTop:28,fontSize:13}}>Sumber: {a.source_url?<a href={a.source_url} target="_blank" rel="noopener noreferrer">{a.source_name}</a>:a.source_name}</p>}
+  {!!relatedArticles.length&&<section className="related-articles" aria-label="Berita lainnya"><div className="related-heading"><span className="eyebrow">Baca juga</span><h2>Berita lainnya</h2></div><div className="related-grid">{relatedArticles.map((item:any)=><a className="related-card" href={'/berita/'+item.slug} key={item.id}>{item.featured_image?<img src={item.featured_image} alt={item.title}/>:<div className="related-placeholder">KOMINFO</div>}<div className="related-card-copy"><small>{item.published_at?new Date(item.published_at).toLocaleDateString('id-ID',{dateStyle:'medium',timeZone:'Asia/Jakarta'}):'Berita KOMSI'}</small><h3>{item.title}</h3>{item.excerpt&&<p>{item.excerpt}</p>}</div></a>)}</div></section>}
   <section style={{marginTop:38}}><h2>Komentar pembaca</h2>{comments.map((c:any)=><article key={c.id} style={{padding:'13px 0',borderBottom:'1px solid #eee'}}><b>{c.name}</b><p>{c.body}</p></article>)}{!comments.length&&<p className="muted">Belum ada komentar yang disetujui.</p>}</section>
   <CommentForm articleId={a.id}/>
  </main><PublicFooter/></>;
