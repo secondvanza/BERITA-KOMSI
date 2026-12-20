@@ -1,5 +1,4 @@
-import {createElement} from 'react';
-import {ImageResponse} from 'next/og';
+import sharp from 'sharp';
 import {supabase} from '@/lib/supabase';
 
 export const runtime = 'nodejs';
@@ -10,6 +9,9 @@ type RouteContext = {params: Promise<{slug: string}>};
 
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400';
 const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
+// Meta's WhatsApp link-preview guidance asks for og:image below 600 KB.
+// Keep a margin so CDN/proxy variations cannot push the response over it.
+const MAX_SOCIAL_IMAGE_BYTES = 580 * 1024;
 
 async function serveImage(_request: Request, {params}: RouteContext, headOnly = false) {
   const {slug} = await params;
@@ -97,45 +99,48 @@ async function serveImage(_request: Request, {params}: RouteContext, headOnly = 
       return new Response('Image size is not supported', {status: 502, headers: {'Cache-Control': 'no-store'}});
     }
 
-    // Re-render the source as a real 1200x630 social card. This keeps the
-    // binary dimensions aligned with og:image:width and og:image:height and
-    // avoids passing oversized portrait/landscape originals to social crawlers.
-    const imageDataUri = `data:${contentType};base64,${sourceBytes.toString('base64')}`;
-    const rendered = new ImageResponse(
-      createElement(
-        'div',
-        {
-          style: {
-            display: 'flex',
-            width: '1200px',
-            height: '630px',
-            overflow: 'hidden',
-            backgroundColor: '#ffffff',
-          },
-        },
-        createElement('img', {
-          src: imageDataUri,
-          alt: '',
-          style: {
-            width: '1200px',
-            height: '630px',
-            objectFit: 'cover',
-          },
-        }),
-      ),
-      {width: 1200, height: 630},
-    );
+    // Convert every source (Cloudinary or Supabase Storage) to a standard,
+    // progressive JPEG. Re-encode at progressively lower quality until the
+    // final file is safely below WhatsApp's documented 600 KB threshold.
+    let imageBytes: Buffer | null = null;
+    for (const quality of [82, 76, 70, 64, 58, 52]) {
+      const candidate = await sharp(sourceBytes, {limitInputPixels: 40_000_000})
+        .rotate()
+        .resize(1200, 630, {fit: 'cover', position: 'attention', withoutEnlargement: true})
+        .jpeg({quality, progressive: true, mozjpeg: true})
+        .toBuffer();
+      if (candidate.length <= MAX_SOCIAL_IMAGE_BYTES) {
+        imageBytes = candidate;
+        break;
+      }
+    }
 
-    const imageBytes = Buffer.from(await rendered.arrayBuffer());
+    // Extremely detailed photographs can still be large. Reduce dimensions
+    // only as a last resort, retaining the same 1.91:1 preview shape.
+    if (!imageBytes) {
+      const candidate = await sharp(sourceBytes, {limitInputPixels: 40_000_000})
+        .rotate()
+        .resize(960, 504, {fit: 'cover', position: 'attention', withoutEnlargement: true})
+        .jpeg({quality: 58, progressive: true, mozjpeg: true})
+        .toBuffer();
+      if (candidate.length <= MAX_SOCIAL_IMAGE_BYTES) imageBytes = candidate;
+    }
+
+    if (!imageBytes) {
+      return new Response('Unable to compress social image', {status: 502, headers: {'Cache-Control': 'no-store'}});
+    }
+
     const headers = new Headers({
-      'Content-Type': 'image/png',
+      'Content-Type': 'image/jpeg',
       'Content-Length': String(imageBytes.length),
       'Cache-Control': CACHE_CONTROL,
       'X-Content-Type-Options': 'nosniff',
-      'Content-Disposition': 'inline',
+      'Content-Disposition': 'inline; filename="komsi-social-preview.jpg"',
     });
 
-    return new Response(headOnly ? null : imageBytes, {status: 200, headers});
+    const responseBody = headOnly ? null : new Uint8Array(imageBytes.length);
+    if (responseBody) responseBody.set(imageBytes);
+    return new Response(responseBody, {status: 200, headers});
   } catch {
     return new Response('Image render failed', {status: 502, headers: {'Cache-Control': 'no-store'}});
   }
