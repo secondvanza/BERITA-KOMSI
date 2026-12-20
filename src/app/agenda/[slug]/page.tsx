@@ -14,8 +14,8 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const description=(data?.description||'Informasi kegiatan KOMSI').replace(/\s+/g,' ').slice(0,160);
  const canonical=new URL('/agenda/'+encodeURIComponent(slug),siteUrl).toString();
  const image=typeof data?.cover_image==='string'&&/^https?:\/\//i.test(data.cover_image)?data.cover_image:null;
- const previewImage=image;
- const images=previewImage?[{url:previewImage,alt:title,width:1200,height:630}]:[];
+ const previewImage=image||new URL('/logo-komsi.jpg',siteUrl).toString();
+ const images=[{url:previewImage,alt:title,width:1200,height:630}];
  return {
   metadataBase:new URL(siteUrl),
   title,description,
@@ -38,7 +38,7 @@ export default async function AgendaDetail({params}:{params:Promise<{slug:string
    <span>{event.location||'Lokasi menyusul'}</span>
   </div>
   <SocialShare title={event.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/agenda/'+event.slug}/>
-  {event.cover_image&&<img src={event.cover_image} alt={event.title} style={{width:'100%',maxHeight:460,objectFit:'cover',borderRadius:12,marginBottom:22}}/>}
+  {event.cover_image?<img src={event.cover_image} alt={'Dokumentasi '+event.title} style={{width:'100%',maxHeight:460,objectFit:'cover',borderRadius:12,marginBottom:22}}/>:<div className="agenda-detail-placeholder" role="img" aria-label={'Ilustrasi agenda '+event.title}><span>KOMINFO</span><small>KOMSI INFO · AGENDA KEGIATAN</small></div>}
   <article style={{background:'white',border:'1px solid #eee',borderRadius:10,padding:24,lineHeight:1.85,whiteSpace:'pre-wrap'}}>{event.description||'Informasi kegiatan akan diperbarui.'}</article>
  </main><PublicFooter/></>;
 }
