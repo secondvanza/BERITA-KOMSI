@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {supabase} from '@/lib/supabase';
 import PublicHeader from '@/components/PublicHeader';
 import PublicFooter from '@/components/PublicFooter';
+import EmbedTopNavigation from '@/components/EmbedTopNavigation';
 
 type SearchParams = {page?:string; kategori?:string; q?:string};
 const PAGE_SIZE=9;
@@ -30,7 +31,7 @@ export default async function Berita({searchParams}:{searchParams:Promise<Search
  if(selectedCategory)baseParams.set('kategori',selectedCategory);
  if(term)baseParams.set('q',term);
  const pageHref=(n:number)=>{const next=new URLSearchParams(baseParams);if(n>1)next.set('page',String(n));const suffix=next.toString();return '/berita'+(suffix?'?'+suffix:'');};
- return <>{!embedArchive&&<PublicHeader/>}<main className={'container public-listing archive-page'+(embedArchive?' embed-archive':'')} style={{padding:embedArchive?'18px 0 28px':'45px 0 70px'}}> 
+ return <>{embedArchive&&<EmbedTopNavigation/>}{!embedArchive&&<PublicHeader/>}<main className={'container public-listing archive-page'+(embedArchive?' embed-archive':'')} style={{padding:embedArchive?'18px 0 28px':'45px 0 70px'}}> 
   <div className="public-page-heading"><span className="eyebrow">Arsip publikasi</span><h1 className="section-title">Semua Berita</h1><p className="muted">Kabar terbaru, karya, dan kegiatan warga KOMSI.</p></div>
   <div className="archive-toolbar">
    <form action="/berita" className="archive-search"><input name="q" defaultValue={term} maxLength={100} placeholder="Cari judul atau isi berita…" aria-label="Cari berita"/>{selectedCategory&&<input type="hidden" name="kategori" value={selectedCategory}/>}{embedArchive&&<input type="hidden" name="embed" value="archive"/>}<button type="submit">Cari berita</button></form>
