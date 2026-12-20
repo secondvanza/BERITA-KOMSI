@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 import ArticleEditor from '@/components/ArticleEditor';
+import {logAdminActivity} from '@/lib/admin-audit';
 
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
 
@@ -38,20 +39,20 @@ export default function Pages(){
    ? await supabase.from('pages').update(values).eq('id',editingId)
    : await supabase.from('pages').insert({...values,is_published:false});
   if(result.error)setMsg('Gagal menyimpan halaman: '+result.error.message);
-  else{setMsg(editingId?'Halaman berhasil diperbarui.':'Halaman disimpan sebagai draft.');reset();await load()}
+  else{await logAdminActivity(editingId?'page_updated':'page_created','page',editingId,{title:title.trim(),slug:finalSlug});setMsg(editingId?'Halaman berhasil diperbarui.':'Halaman disimpan sebagai draft.');reset();await load()}
   setBusy(false);
  }
  async function publish(id:string,value:boolean){
   if(!supabase)return;
   const{error}=await supabase.from('pages').update({is_published:value}).eq('id',id);
   if(error)setMsg('Gagal mengubah status halaman: '+error.message);
-  else{setMsg(value?'Halaman berhasil diterbitkan.':'Halaman ditarik dari publikasi.');await load()}
+  else{await logAdminActivity(value?'page_published':'page_unpublished','page',id);setMsg(value?'Halaman berhasil diterbitkan.':'Halaman ditarik dari publikasi.');await load()}
  }
  async function del(page:any){
   if(!supabase||!confirm('Hapus halaman “'+page.title+'” secara permanen?'))return;
   const{error}=await supabase.from('pages').delete().eq('id',page.id);
   if(error)setMsg('Gagal menghapus halaman: '+error.message);
-  else{setMsg('Halaman berhasil dihapus.');await load();if(editingId===page.id)reset()}
+  else{await logAdminActivity('page_deleted','page',page.id,{title:page.title});setMsg('Halaman berhasil dihapus.');await load();if(editingId===page.id)reset()}
  }
 
  return <>
