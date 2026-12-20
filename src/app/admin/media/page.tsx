@@ -6,6 +6,31 @@ import {Upload,Trash2,Copy,Search,Image as ImageIcon,HardDrive} from 'lucide-rea
 
 const MAX_FILE_SIZE=10*1024*1024;
 const ALLOWED_TYPES=['image/png','image/jpeg','image/webp','image/gif'];
+const IMAGE_SIGNATURES:Record<string,(bytes:Uint8Array)=>boolean>={
+ 'image/png':bytes=>bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v),
+ 'image/jpeg':bytes=>bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff,
+ 'image/webp':bytes=>bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP',
+ 'image/gif':bytes=>bytes.length>=6&&['GIF87a','GIF89a'].includes(String.fromCharCode(...bytes.slice(0,6))),
+};
+async function inspectImageFile(candidate:File){
+ if(!ALLOWED_TYPES.includes(candidate.type))throw new Error('Format file tidak didukung. Gunakan JPG, PNG, WEBP, atau GIF.');
+ if(candidate.size<=0||candidate.size>MAX_FILE_SIZE)throw new Error('Ukuran file harus lebih dari 0 dan maksimal 10 MB.');
+ const header=new Uint8Array(await candidate.slice(0,16).arrayBuffer());
+ if(!IMAGE_SIGNATURES[candidate.type]?.(header))throw new Error('Isi file tidak sesuai dengan format gambar yang dipilih.');
+ if(typeof createImageBitmap!=='undefined'){
+  let bitmap:ImageBitmap|undefined;
+  try{
+   bitmap=await createImageBitmap(candidate);
+   if(bitmap.width<1||bitmap.height<1||bitmap.width>12000||bitmap.height>12000||bitmap.width*bitmap.height>40000000){
+    throw new Error('Dimensi gambar terlalu besar. Maksimal 12.000 px per sisi dan 40 megapiksel.');
+   }
+  }catch(error){
+   if(error instanceof Error&&error.message.includes('Dimensi gambar'))throw error;
+   throw new Error('Gambar rusak atau tidak dapat dibaca browser.');
+  }finally{bitmap?.close()}
+ }
+ return candidate.type;
+}
 const formatBytes=(bytes:number)=>bytes<1024*1024?(bytes/1024).toFixed(0)+' KB':(bytes/1024/1024).toFixed(2)+' MB';
 
 export default function Media(){
@@ -54,12 +79,12 @@ export default function Media(){
   const path=user.id+'/'+Date.now()+'-'+safeName;
   const{error:uploadError}=await supabase.storage.from('komsi-media').upload(path,file,{upsert:false,contentType:file.type});
   if(uploadError){setMsg('Upload gagal: '+uploadError.message);setBusy(false);return}
-  const result=await supabase.from('media').insert({uploaded_by:user.id,file_path:path,file_name:file.name,mime_type:file.type,size_bytes:file.size}).select().single();
+  const result=await supabase.from('media').insert({uploaded_by:user.id,file_path:path,file_name:file.name.replace(/[\\u0000-\\u001f\\u007f]/g,'').slice(0,255),mime_type:verifiedType,size_bytes:file.size}).select().single();
   if(result.error){
    await supabase.storage.from('komsi-media').remove([path]);
    setMsg('Metadata media gagal disimpan: '+result.error.message);
   }else{
-   await logAdminActivity('media_uploaded','media',result.data.id,{file_name:file.name,mime_type:file.type,size_bytes:file.size});
+   await logAdminActivity('media_uploaded','media',result.data.id,{file_name:file.name.replace(/[\\u0000-\\u001f\\u007f]/g,'').slice(0,255),mime_type:verifiedType,size_bytes:file.size});
    setMsg('File berhasil diunggah dan siap digunakan.');setFile(null);await load();
   }
   setBusy(false);
