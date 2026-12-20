@@ -10,7 +10,9 @@ const dateLabel=(value:string|null)=>value?new Date(value).toLocaleDateString('i
 const eventDate=(value:string|null)=>value?new Date(value).toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short',timeZone:'Asia/Jakarta'}):'Jadwal menyusul';
 const plainText=(value:string|null)=>String(value||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 
-export default async function Home(){
+export default async function Home({searchParams}:{searchParams:Promise<{embed?:string}>}){
+ const params=await searchParams;
+ const embedHome=params.embed==='home';
  const now=new Date().toISOString();
  const [{data:articles},{data:categories},{data:events}]=supabase?await Promise.all([
   supabase.from('articles').select('id,title,slug,excerpt,featured_image,published_at,categories(name,slug)').eq('status','published').not('published_at','is',null).lte('published_at',now).order('published_at',{ascending:false}).limit(9),
@@ -22,6 +24,14 @@ export default async function Home(){
  const secondary=news.slice(1,4);
  const latest=news.slice(4,9);
  const upcoming=events||[];
+ if(embedHome){
+  const embedNews=news.slice(0,4);
+  return <main className="container embed-home">
+   <div className="embed-home-heading"><div><span className="eyebrow">KOMINFO · HARMONIS • KRITIS • KREATIF</span><h1>Kabar terbaru KOMSI</h1><p>Berita, karya, dan kegiatan terbaru dari Komunitas Seni KOMSI.</p></div><Link href="/berita">Semua berita ↗</Link></div>
+   {embedNews.length?<div className="embed-home-grid">{embedNews.map((a,i)=><article className={i===0?'embed-home-card embed-home-featured':'embed-home-card'} key={a.id}><Link href={'/berita/'+a.slug+'?embed=home'} className="embed-home-image">{a.featured_image?<img src={a.featured_image} alt={a.title} loading={i===0?'eager':'lazy'}/>:<span>KOMSI</span>}</Link><div className="embed-home-copy"><small>{categoryOf(a.categories)?.name||'Berita KOMSI'} · {dateLabel(a.published_at)}</small><h2><Link href={'/berita/'+a.slug+'?embed=home'}>{a.title}</Link></h2>{i===0&&<p>{plainText(a.excerpt)||'Baca kabar terbaru dari KOMSI.'}</p>}<Link className="home-card-link" href={'/berita/'+a.slug+'?embed=home'}>Baca selengkapnya ↗</Link></div></article>)}</div>:<div className="home-empty">Belum ada berita yang diterbitkan.</div>}
+   <div className="embed-home-bottom"><span>Informasi terbaru dari KOMINFO [KOMSI INFO]</span><Link href="/berita">Jelajahi seluruh arsip berita ↗</Link></div>
+  </main>;
+ }
  return <><PublicHeader/><main className="container public-homepage home-page">
   <section className="home-intro"><div><span className="eyebrow">HARMONIS • KRITIS • KREATIF</span><h1>Suara, karya, dan cerita<br/><span>dari KOMSI.</span></h1><p>Mengikuti kabar kegiatan, gagasan, prestasi, dan kreativitas komunitas dalam satu ruang informasi.</p></div><div className="home-intro-side"><span className="home-live-dot"/> <span>MEDIA INFORMASI KOMUNITAS</span><strong>KOMINFO</strong><small>[ KOMSI INFO ]</small></div></section>
   <div className="home-section-kicker"><span>01 / PILIHAN REDAKSI</span><span>INFORMASI TERKINI KOMSI</span></div>
