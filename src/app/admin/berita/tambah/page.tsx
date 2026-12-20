@@ -40,20 +40,59 @@ export default function NewArticle(){
   }
  })();return()=>{active=false}},[]);
 
+ async function compressImage(file:File):Promise<File>{
+  if(file.type==='image/gif')throw new Error('GIF animasi belum didukung untuk kompresi otomatis. Ubah ke JPG, PNG, atau WEBP terlebih dahulu agar hasilnya tetap sesuai.');
+  if(!('createImageBitmap' in window))throw new Error('Browser ini tidak mendukung kompresi gambar otomatis. Coba gunakan Chrome atau Edge terbaru.');
+  const bitmap=await createImageBitmap(file);
+  try{
+   const canvas=document.createElement('canvas');
+   let scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+   const encode=(type:string,quality:number)=>new Promise<Blob>((resolve,reject)=>{
+    canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Browser gagal memproses gambar.')),type,quality);
+   });
+   let best:Blob|null=null;
+   for(let attempt=0;attempt<10;attempt++){
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw new Error('Canvas gambar tidak tersedia.');
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const quality=[0.86,0.78,0.70,0.62,0.54][Math.min(attempt,4)];
+    let blob=await encode('image/webp',quality);
+    let type='image/webp';
+    if(blob.type!=='image/webp'){blob=await encode('image/jpeg',quality);type='image/jpeg'}
+    if(!best||blob.size<best.size)best=blob;
+    if(blob.size<950*1024){
+     const ext=type==='image/webp'?'webp':'jpg';
+     const base=file.name.replace(/\\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-100)||'gambar-berita';
+     return new File([blob],base+'.'+ext,{type,lastModified:Date.now()});
+    }
+    scale*=0.82;
+   }
+   if(best&&best.size<1024*1024){
+    const ext=best.type==='image/webp'?'webp':'jpg';
+    const base=file.name.replace(/\\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-100)||'gambar-berita';
+    return new File([best],base+'.'+ext,{type:best.type,lastModified:Date.now()});
+   }
+   throw new Error('Gambar belum bisa dikompres hingga di bawah 1 MB. Coba gunakan gambar dengan resolusi lebih kecil.');
+  }finally{bitmap.close()}
+ }
  async function uploadFeaturedImage(file:File|null){
   if(!file||!supabase)return;
   const allowed=['image/jpeg','image/png','image/webp','image/gif'];
   if(!allowed.includes(file.type)){setImageMessage('Format tidak didukung. Gunakan JPG, PNG, WEBP, atau GIF.');return}
   if(file.size>10*1024*1024){setImageMessage('Ukuran gambar maksimal 10 MB.');return}
-  setImageUploading(true);setImageMessage('Mengunggah gambar…');
+  setImageUploading(true);setImageMessage('Mengompres gambar agar berukuran di bawah 1 MB…');
   try{
+   const compressed=await compressImage(file);
+   setImageMessage('Kompresi selesai ('+(compressed.size/1024).toFixed(0)+' KB). Mengunggah…');
    const{data:{user}}=await supabase.auth.getUser();
    if(!user)throw new Error('Sesi login berakhir. Silakan masuk kembali.');
-   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-120);
+   const safeName=compressed.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-120);
    const filePath=user.id+'/berita/'+Date.now()+'-'+safeName;
-   const{error}=await supabase.storage.from('komsi-media').upload(filePath,file,{upsert:false,contentType:file.type});
+   const{error}=await supabase.storage.from('komsi-media').upload(filePath,compressed,{upsert:false,contentType:compressed.type});
    if(error)throw error;
-   const{error:metadataError}=await supabase.from('media').insert({uploaded_by:user.id,file_path:filePath,file_name:file.name,mime_type:file.type,size_bytes:file.size});
+   const{error:metadataError}=await supabase.from('media').insert({uploaded_by:user.id,file_path:filePath,file_name:compressed.name,mime_type:compressed.type,size_bytes:compressed.size});
    if(metadataError){
     await supabase.storage.from('komsi-media').remove([filePath]);
     throw new Error('File terunggah, tetapi metadata Media Library gagal disimpan: '+metadataError.message);
@@ -61,7 +100,7 @@ export default function NewArticle(){
    const publicUrl=supabase.storage.from('komsi-media').getPublicUrl(filePath).data.publicUrl;
    if(!publicUrl)throw new Error('URL publik gambar tidak berhasil dibuat.');
    setImage(publicUrl);
-   setImageMessage('Gambar berhasil diunggah. URL otomatis terisi dan akan disimpan bersama berita.');
+   setImageMessage('Berhasil dikompres menjadi '+(compressed.size/1024).toFixed(0)+' KB dan diunggah. URL otomatis terisi.');
   }catch(error:any){setImageMessage('Upload gagal: '+(error?.message||'Terjadi kesalahan.'))}
   finally{setImageUploading(false)}
  }
@@ -107,7 +146,7 @@ export default function NewArticle(){
   <label>Gambar utama berita</label>
   <div style={{border:'1px solid #ddd',borderRadius:8,padding:14,margin:'7px 0 18px',background:'white'}}>
    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={imageUploading} onChange={e=>{void uploadFeaturedImage(e.target.files?.[0]||null);e.currentTarget.value=''}}/>
-   <p style={{fontSize:12,color:'#64748b',margin:'8px 0'}}>Pilih gambar dari perangkat. Format JPG, PNG, WEBP, atau GIF; maksimal 10 MB. Gambar akan diunggah ke Media Library secara otomatis.</p>
+   <p style={{fontSize:12,color:'#64748b',margin:'8px 0'}}>Pilih gambar JPG, PNG, atau WEBP (maksimal 10 MB). Sistem mengompres otomatis hingga di bawah 1 MB sebelum mengunggahnya ke Media Library. GIF animasi belum didukung.</p>
    {imageMessage&&<p role="status" style={{fontSize:13,color:imageMessage.startsWith('Upload gagal')?'#b91c1c':'#475569'}}>{imageMessage}</p>}
    {imageUploading&&<p style={{fontSize:13}}>Sedang mengunggah gambar…</p>}
    <label style={{display:'block',marginTop:12}}>URL gambar (terisi otomatis setelah upload)</label>
