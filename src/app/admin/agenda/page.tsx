@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {supabase} from '@/lib/supabase';
+import {logAdminActivity} from '@/lib/admin-audit';
 
 const localDate=(value:string|null)=>{if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const ALLOWED_IMAGE_TYPES=['image/png','image/jpeg','image/webp','image/gif'];
@@ -71,7 +72,7 @@ export default function Events(){
     const{error:mediaError}=await supabase.from('media').insert({uploaded_by:user.id,file_path:uploadedPath,file_name:imageFile?.name||uploadedPath.split('/').pop()||'agenda-image',mime_type:imageFile?.type||null,size_bytes:imageFile?.size||null});
     if(mediaError)notice+=' Gambar sudah terpasang, tetapi metadata pustaka media gagal disimpan: '+mediaError.message;
    }
-   setMsg(notice);reset();await load()
+   await logAdminActivity(editingId?'event_updated':'event_created','event',editingId,{title:values.title});setMsg(notice);reset();await load()
   }
   setBusy(false);
  }
@@ -79,13 +80,13 @@ export default function Events(){
   if(!supabase)return;
   const{error}=await supabase.from('events').update({status}).eq('id',event.id);
   if(error)setMsg('Gagal mengubah status: '+error.message);
-  else{setMsg('Status agenda berhasil diperbarui.');await load()}
+  else{await logAdminActivity('event_status_changed','event',event.id,{title:event.title,status});setMsg('Status agenda berhasil diperbarui.');await load()}
  }
  async function remove(event:any){
   if(!supabase||!confirm('Hapus agenda “'+event.title+'” secara permanen?'))return;
   const{error}=await supabase.from('events').delete().eq('id',event.id);
   if(error)setMsg('Gagal menghapus agenda: '+error.message);
-  else{setMsg('Agenda berhasil dihapus.');await load();if(editingId===event.id)reset()}
+  else{await logAdminActivity('event_deleted','event',event.id,{title:event.title});setMsg('Agenda berhasil dihapus.');await load();if(editingId===event.id)reset()}
  }
 
  return <>

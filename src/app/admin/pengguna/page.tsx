@@ -2,6 +2,7 @@
 import InviteStaffForm from '@/components/InviteStaffForm';
 import {useEffect,useState} from 'react';
 import {supabase} from '@/lib/supabase';
+import {logAdminActivity} from '@/lib/admin-audit';
 
 const roles=['journalist','editor','editor_in_chief','admin','super_admin'];
 async function functionErrorMessage(error:any){
@@ -40,7 +41,7 @@ export default function Users(){
   }
   const{data,error}=await supabase.functions.invoke('admin-set-profile-role',{body:{target_user_id:target.id,new_role:newRole}});
   if(error){setMsg(await functionErrorMessage(error));return}if(data?.error){setMsg(data.error);return}
-  setMsg(data?.message||'Peran berhasil diperbarui.');
+  await logAdminActivity('user_role_changed','user',target.id,{from:target.role,to:newRole});setMsg(data?.message||'Peran berhasil diperbarui.');
   await load();
  }
  async function deleteUser(target:any){
@@ -53,7 +54,7 @@ export default function Users(){
   const{data,error}=await supabase.functions.invoke('super-admin-delete-user',{body:{target_user_id:target.id}});
   if(error){setMsg(await functionErrorMessage(error));await load();return}
   if(data?.error){setMsg(data.error);await load();return}
-  setMsg(data?.warning||data?.message||'Pengguna berhasil dihapus.');
+  await logAdminActivity('user_deleted','user',target.id,{email:target.email,full_name:target.full_name});setMsg(data?.warning||data?.message||'Pengguna berhasil dihapus.');
   await load();
  }
  async function changeActive(target:any,value:boolean){
@@ -68,7 +69,7 @@ export default function Users(){
    setMsg('Admin tidak dapat mengubah status akun admin atau super admin.');return
   }
   const{error}=await supabase.from('profiles').update({is_active:value}).eq('id',target.id);
-  setMsg(error?.message||'Status akun diperbarui.');
+  if(!error)await logAdminActivity('user_status_changed','user',target.id,{is_active:value});setMsg(error?.message||'Status akun diperbarui.');
   if(!error)await load();
  }
  const isSelf=(u:any)=>u.id===actorId;

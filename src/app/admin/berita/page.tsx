@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {supabase} from '@/lib/supabase';
+import {logAdminActivity} from '@/lib/admin-audit';
 import {Plus,Search,Trash2,ExternalLink} from 'lucide-react';
 
 const pageSize=10;
@@ -44,14 +45,14 @@ export default function Articles(){
   if(!confirm('Hapus berita ini secara permanen?'))return;
   const{error}=await supabase!.from('articles').delete().eq('id',id);
   if(error){setMessage('Gagal menghapus berita: '+error.message);return}
-  setMessage('Berita berhasil dihapus.');setItems(rows=>rows.filter(row=>row.id!==id));setTotal(n=>Math.max(0,n-1));setPage(p=>Math.max(1,p-(items.length===1&&p>1?1:0)));
+  await logAdminActivity('article_deleted','article',id);setMessage('Berita berhasil dihapus.');setItems(rows=>rows.filter(row=>row.id!==id));setTotal(n=>Math.max(0,n-1));setPage(p=>Math.max(1,p-(items.length===1&&p>1?1:0)));
   window.setTimeout(()=>setMessage(''),2500);
  }
  async function publish(id:string){
   if(!['super_admin','admin','editor','editor_in_chief'].includes(role)){setMessage('Hanya editor atau admin yang dapat menerbitkan berita.');return}
   const{error}=await supabase!.from('articles').update({status:'published',published_at:new Date().toISOString(),scheduled_at:null}).eq('id',id);
   if(error){setMessage('Gagal menerbitkan berita: '+error.message);return}
-  setMessage('Berita berhasil diterbitkan.');
+  await logAdminActivity('article_published','article',id);setMessage('Berita berhasil diterbitkan.');
   if(status==='all')setItems(rows=>rows.map(row=>row.id===id?{...row,status:'published'}:row));
   else{setItems(rows=>rows.filter(row=>row.id!==id));setTotal(n=>Math.max(0,n-1));}
  }
