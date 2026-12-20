@@ -65,14 +65,15 @@ Deno.serve(async (req: Request) => {
   if (targetId === user.id) return json({ error: "Anda tidak dapat menghapus akun sendiri." }, 403);
 
   const { data: target, error: targetError } = await admin.from("profiles")
-    .select("id,role,email").eq("id", targetId).maybeSingle();
+    .select("id,role,email,is_active").eq("id", targetId).maybeSingle();
   if (targetError || !target) return json({ error: "Pengguna tidak ditemukan." }, 404);
 
-  if (target.role === "super_admin") {
+  if (target.role === "super_admin" && target.is_active) {
     const { count, error: countError } = await admin.from("profiles")
-      .select("id", { count: "exact", head: true }).eq("role", "super_admin");
-    if (countError) return json({ error: "Tidak dapat memeriksa jumlah super admin." }, 500);
-    if ((count ?? 0) <= 1) return json({ error: "Super admin terakhir tidak boleh dihapus." }, 409);
+      .select("id", { count: "exact", head: true })
+      .eq("role", "super_admin").eq("is_active", true);
+    if (countError) return json({ error: "Tidak dapat memeriksa jumlah super admin aktif." }, 500);
+    if ((count ?? 0) <= 1) return json({ error: "Super admin aktif terakhir tidak boleh dihapus." }, 409);
   }
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
