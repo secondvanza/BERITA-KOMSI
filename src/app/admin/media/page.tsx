@@ -70,21 +70,23 @@ export default function Media(){
  const totalBytes=rows.reduce((sum,m)=>sum+(Number(m.size_bytes)||0),0);
  async function upload(){
   if(!file||!supabase)return;
-  if(!ALLOWED_TYPES.includes(file.type)){setMsg('Format file tidak didukung. Gunakan JPG, PNG, WEBP, atau GIF.');return}
-  if(file.size>MAX_FILE_SIZE){setMsg('Ukuran file maksimal 10 MB.');return}
   setBusy(true);setMsg('');
+  let verifiedType:string;
+  try{verifiedType=await inspectImageFile(file)}
+  catch(error){setMsg(error instanceof Error?error.message:'File gambar tidak valid.');setBusy(false);return}
   const{data:{user}}=await supabase.auth.getUser();
   if(!user){setMsg('Sesi login berakhir. Silakan masuk kembali.');setBusy(false);return}
-  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-120);
+  const safeName=file.name.normalize('NFKC').replace(/[^a-zA-Z0-9._-]/g,'-').replace(/-+/g,'-').slice(-100)||'image';
+  const safeDisplayName=file.name.replace(/[\\u0000-\\u001f\\u007f]/g,'').slice(0,255)||'image';
   const path=user.id+'/'+Date.now()+'-'+safeName;
-  const{error:uploadError}=await supabase.storage.from('komsi-media').upload(path,file,{upsert:false,contentType:file.type});
+  const{error:uploadError}=await supabase.storage.from('komsi-media').upload(path,file,{upsert:false,contentType:verifiedType});
   if(uploadError){setMsg('Upload gagal: '+uploadError.message);setBusy(false);return}
-  const result=await supabase.from('media').insert({uploaded_by:user.id,file_path:path,file_name:file.name.replace(/[\\u0000-\\u001f\\u007f]/g,'').slice(0,255),mime_type:verifiedType,size_bytes:file.size}).select().single();
+  const result=await supabase.from('media').insert({uploaded_by:user.id,file_path:path,file_name:safeDisplayName,mime_type:verifiedType,size_bytes:file.size}).select().single();
   if(result.error){
    await supabase.storage.from('komsi-media').remove([path]);
    setMsg('Metadata media gagal disimpan: '+result.error.message);
   }else{
-   await logAdminActivity('media_uploaded','media',result.data.id,{file_name:file.name.replace(/[\\u0000-\\u001f\\u007f]/g,'').slice(0,255),mime_type:verifiedType,size_bytes:file.size});
+   await logAdminActivity('media_uploaded','media',result.data.id,{file_name:safeDisplayName,mime_type:verifiedType,size_bytes:file.size});
    setMsg('File berhasil diunggah dan siap digunakan.');setFile(null);await load();
   }
   setBusy(false);
