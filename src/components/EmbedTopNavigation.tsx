@@ -3,56 +3,42 @@
 import {useEffect} from 'react';
 
 /**
- * Google Sites embeds run inside an iframe. Next.js client-side navigation
- * can otherwise keep the reader inside that iframe, so route internal links
- * through the top-level browsing context on the actual user click.
+ * Google Sites may sandbox top-level navigation from embedded content.
+ * Open internal KOMINFO destinations in a new tab using native link targets,
+ * which preserves the user's click activation and avoids intercepting Next.js.
  */
 export default function EmbedTopNavigation(){
   useEffect(()=>{
-    const isModifiedClick=(event:MouseEvent)=>event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0;
-
-    const handleClick=(event:MouseEvent)=>{
-      if(isModifiedClick(event))return;
-      const target=event.target;
-      if(!(target instanceof Element))return;
-      const link=target.closest<HTMLAnchorElement>('a[href]');
-      if(!link)return;
-      if(link.hasAttribute('download'))return;
-      if(link.target&&link.target!=='_self'&&link.target!=='_top')return;
-
-      let destination:URL;
-      try{destination=new URL(link.href,window.location.href)}catch{return}
-      if(destination.origin!==window.location.origin)return;
-
-      // Prevent Next.js Link from consuming the click for iframe-local routing.
-      event.preventDefault();
-      event.stopPropagation();
-      try{
-        window.open(destination.toString(),'_top');
-      }catch{
-        // Keep a direct top-level navigation fallback for browsers that
-        // reject window.open in an embedded browsing context.
-        try{window.top?.location.assign(destination.toString())}catch{}
+    const setTargets=(root:ParentNode)=>{
+      root.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link)=>{
+        try{
+          const destination=new URL(link.href,window.location.href);
+          if(destination.origin===window.location.origin){
+            link.setAttribute('target','_blank');
+            link.setAttribute('rel','noopener noreferrer');
+          }
+        }catch{}
+      });
+      root.querySelectorAll<HTMLFormElement>('form').forEach((form)=>{
+        try{
+          const destination=new URL(form.action||window.location.href,window.location.href);
+          if(destination.origin===window.location.origin)form.setAttribute('target','_blank');
+        }catch{}
+      });
+    };
+    setTargets(document);
+    const observer=new MutationObserver((records)=>{
+      for(const record of records){
+        for(const node of record.addedNodes){
+          if(node instanceof Element){
+            if(node.matches('a[href],form'))setTargets(node.parentNode||document);
+            else setTargets(node);
+          }
+        }
       }
-    };
-
-    const handleSubmit=(event:SubmitEvent)=>{
-      const form=event.target;
-      if(!(form instanceof HTMLFormElement))return;
-      const action=new URL(form.action||window.location.href,window.location.href);
-      if(action.origin!==window.location.origin)return;
-      event.preventDefault();
-      const target=form.target;
-      form.target='_top';
-      try{form.submit()}finally{form.target=target}
-    };
-
-    document.addEventListener('click',handleClick,true);
-    document.addEventListener('submit',handleSubmit,true);
-    return ()=>{
-      document.removeEventListener('click',handleClick,true);
-      document.removeEventListener('submit',handleSubmit,true);
-    };
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    return ()=>observer.disconnect();
   },[]);
   return null;
 }
