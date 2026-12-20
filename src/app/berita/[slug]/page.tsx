@@ -58,8 +58,8 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
  if(error||!a)notFound();
  const [categoryResult,tagResult,commentResult,relatedResult]=await Promise.all([
   a.category_id?supabase.from('categories').select('name,slug').eq('id',a.category_id).maybeSingle():Promise.resolve({data:null}),
-  supabase.from('article_tags').select('tags(name,slug)').eq('article_id',a.id),
-  supabase.from('comments').select('id,name,body,created_at').eq('article_id',a.id).eq('status','approved').order('created_at',{ascending:false}),
+  supabase.from('article_tags').select('tags(name,slug)').eq('article_id',a.id).limit(30),
+  supabase.from('comments').select('id,name,body,created_at').eq('article_id',a.id).eq('status','approved').order('created_at',{ascending:false}).limit(50),
   (a.category_id?supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at').eq('status','published').eq('category_id',a.category_id):supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at').eq('status','published')).neq('id',a.id).not('published_at','is',null).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(3),
  ]);
  const category=categoryResult.data;
