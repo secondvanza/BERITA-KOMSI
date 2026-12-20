@@ -37,7 +37,7 @@
 
 - Halaman informasi kini hanya mengambil kolom `title` dan `content`, bukan seluruh kolom tabel.
 - URL gambar dari konten editor diperiksa dan hanya skema HTTP/HTTPS yang dirender; gambar menggunakan lazy loading dan asynchronous decoding.
-- Endpoint komentar/newsletter sudah memeriksa origin, content type, ukuran jika Content-Length tersedia, honeypot, waktu pengisian, validasi input, dan throttling best-effort. Namun pembatasan ukuran berbasis Content-Length saja dapat dilewati oleh request tanpa header tersebut; perlu pembacaan stream dengan batas byte di server sebelum dianggap tahan payload besar.
+- Endpoint komentar/newsletter memeriksa origin, content type, honeypot, waktu pengisian, validasi input, throttling best-effort, dan sekarang membaca body JSON secara streaming dengan batas 4 KiB (komentar) / 2 KiB (newsletter), termasuk saat Content-Length tidak tersedia.
 - Throttling Map tetap per-instance serverless, bukan proteksi terdistribusi. Untuk produksi bertrafik tinggi, pindahkan ke penyimpanan rate-limit bersama.
 
 ## Status
