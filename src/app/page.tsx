@@ -11,6 +11,7 @@ const dateLabel=(value:string|null)=>value?new Date(value).toLocaleDateString('i
 const eventDate=(value:string|null)=>value?new Date(value).toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short',timeZone:'Asia/Jakarta'}):'Jadwal menyusul';
 const youtubeId=(value:string|null)=>{if(!value)return null;try{const u=new URL(value);const id=u.hostname.includes('youtu.be')?u.pathname.slice(1):u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1];return id&&/^[a-zA-Z0-9_-]{11}$/.test(id)?id:null}catch{return null}};
 const articleImage=(a:Article)=>a.featured_image||(youtubeId(a.source_url)?`https://img.youtube.com/vi/${youtubeId(a.source_url)}/hqdefault.jpg`:null);
+const plainText=(value:string|null)=>String(value||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 
 export default async function Home({searchParams}:{searchParams:Promise<{embed?:string}>}){
  const params=await searchParams;
