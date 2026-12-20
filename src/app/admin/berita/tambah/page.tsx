@@ -12,6 +12,7 @@ export default function NewArticle(){
  const router=useRouter();
  const[title,setTitle]=useState('');const[excerpt,setExcerpt]=useState('');const[content,setContent]=useState<any>(null);
  const[category,setCategory]=useState('');const[image,setImage]=useState('');const[source,setSource]=useState('');const[sourceUrl,setSourceUrl]=useState('');
+ const[imageUploading,setImageUploading]=useState(false);const[imageMessage,setImageMessage]=useState('');
  const[scheduled,setScheduled]=useState('');const[categories,setCategories]=useState<any[]>([]);const[tags,setTags]=useState<any[]>([]);const[selectedTags,setSelectedTags]=useState<string[]>([]);
  const[role,setRole]=useState('');const[busy,setBusy]=useState(false);const[message,setMessage]=useState('');const[autoMessage,setAutoMessage]=useState('Draft otomatis akan aktif setelah judul diisi.');
  const[autoDraftId,setAutoDraftId]=useState<string|null>(null);
@@ -39,6 +40,26 @@ export default function NewArticle(){
   }
  })();return()=>{active=false}},[]);
 
+ async function uploadFeaturedImage(file:File|null){
+  if(!file||!supabase)return;
+  const allowed=['image/jpeg','image/png','image/webp','image/gif'];
+  if(!allowed.includes(file.type)){setImageMessage('Format tidak didukung. Gunakan JPG, PNG, WEBP, atau GIF.');return}
+  if(file.size>10*1024*1024){setImageMessage('Ukuran gambar maksimal 10 MB.');return}
+  setImageUploading(true);setImageMessage('Mengunggah gambar…');
+  try{
+   const{data:{user}}=await supabase.auth.getUser();
+   if(!user)throw new Error('Sesi login berakhir. Silakan masuk kembali.');
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'-').slice(-120);
+   const filePath=user.id+'/berita/'+Date.now()+'-'+safeName;
+   const{error}=await supabase.storage.from('komsi-media').upload(filePath,file,{upsert:false,contentType:file.type});
+   if(error)throw error;
+   const publicUrl=supabase.storage.from('komsi-media').getPublicUrl(filePath).data.publicUrl;
+   if(!publicUrl)throw new Error('URL publik gambar tidak berhasil dibuat.');
+   setImage(publicUrl);
+   setImageMessage('Gambar berhasil diunggah. URL otomatis terisi dan akan disimpan bersama berita.');
+  }catch(error:any){setImageMessage('Upload gagal: '+(error?.message||'Terjadi kesalahan.'))}
+  finally{setImageUploading(false)}
+ }
  async function syncTags(articleId:string,ids:string[]){const del=await supabase!.from('article_tags').delete().eq('article_id',articleId);if(del.error)throw del.error;if(ids.length){const ins=await supabase!.from('article_tags').insert(ids.map(tag_id=>({article_id:articleId,tag_id})));if(ins.error)throw ins.error;}}
  async function saveAuto(snapshot:Snapshot):Promise<boolean>{
   if(!supabase||!snapshot.title.trim()||finalizing.current)return false;
@@ -78,7 +99,16 @@ export default function NewArticle(){
   <label>Ringkasan berita</label><textarea value={excerpt} onChange={e=>setExcerpt(e.target.value)} rows={3} style={input}/>
   <label>Kategori</label><select value={category} onChange={e=>setCategory(e.target.value)} style={input}><option value="">Pilih kategori</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
   <label>Tag berita</label><div style={tagBox}>{tags.length?tags.map(t=><label key={t.id} style={tagLabel}><input type="checkbox" checked={selectedTags.includes(t.id)} onChange={e=>setSelectedTags(v=>e.target.checked?[...v,t.id]:v.filter(x=>x!==t.id))}/>{t.name}</label>):<span className="muted">Belum ada tag. Tambahkan melalui menu Tag Berita.</span>}</div>
-  <label>URL gambar utama (unggah melalui menu Media)</label><input value={image} onChange={e=>setImage(e.target.value)} placeholder="https://…" style={input}/>
+  <label>Gambar utama berita</label>
+  <div style={{border:'1px solid #ddd',borderRadius:8,padding:14,margin:'7px 0 18px',background:'white'}}>
+   <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={imageUploading} onChange={e=>{void uploadFeaturedImage(e.target.files?.[0]||null);e.currentTarget.value=''}}/>
+   <p style={{fontSize:12,color:'#64748b',margin:'8px 0'}}>Pilih gambar dari perangkat. Format JPG, PNG, WEBP, atau GIF; maksimal 10 MB. Gambar akan diunggah ke Media Library secara otomatis.</p>
+   {imageMessage&&<p role="status" style={{fontSize:13,color:imageMessage.startsWith('Upload gagal')?'#b91c1c':'#475569'}}>{imageMessage}</p>}
+   {imageUploading&&<p style={{fontSize:13}}>Sedang mengunggah gambar…</p>}
+   <label style={{display:'block',marginTop:12}}>URL gambar (terisi otomatis setelah upload)</label>
+   <input value={image} onChange={e=>setImage(e.target.value)} placeholder="URL gambar akan muncul di sini" style={input}/>
+   {image&&<div style={{marginTop:8}}><img src={image} alt="Pratinjau gambar utama berita" style={{display:'block',maxWidth:'100%',width:360,maxHeight:220,objectFit:'cover',borderRadius:7}}/><button type="button" onClick={()=>{setImage('');setImageMessage('Gambar utama dihapus dari formulir. File di Media Library tetap tersimpan.')}} style={{marginTop:8}}>Hapus pilihan gambar</button></div>}
+  </div>
   <label>Sumber berita (opsional)</label><input value={source} onChange={e=>setSource(e.target.value)} placeholder="Nama sumber" style={input}/>
   <label>URL sumber (opsional)</label><input value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://…" style={input}/>
   <label>Isi berita</label><div style={{marginTop:8}}><ArticleEditor value={content} onChange={setContent}/></div>
