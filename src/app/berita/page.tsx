@@ -34,23 +34,23 @@ export default async function Berita({searchParams}:{searchParams:Promise<Search
  return <>{embedArchive&&<EmbedTopNavigation/>}{!embedArchive&&<PublicHeader/>}<main className={'container public-listing archive-page'+(embedArchive?' embed-archive':'')} style={{padding:embedArchive?'18px 0 28px':'45px 0 70px'}}> 
   <div className="public-page-heading"><span className="eyebrow">Arsip publikasi</span><h1 className="section-title">Semua Berita</h1><p className="muted">Kabar terbaru, karya, dan kegiatan warga KOMSI.</p></div>
   <div className="archive-toolbar">
-   <form action="/berita" className="archive-search"><input name="q" defaultValue={term} maxLength={100} placeholder="Cari judul atau isi berita…" aria-label="Cari berita"/>{selectedCategory&&<input type="hidden" name="kategori" value={selectedCategory}/>}{embedArchive&&<input type="hidden" name="embed" value="archive"/>}<button type="submit">Cari berita</button></form>
+   <form action="/berita" target={embedArchive?"_top":undefined} className="archive-search"><input name="q" defaultValue={term} maxLength={100} placeholder="Cari judul atau isi berita…" aria-label="Cari berita"/>{selectedCategory&&<input type="hidden" name="kategori" value={selectedCategory}/>}{embedArchive&&<input type="hidden" name="embed" value="archive"/>}<button type="submit">Cari berita</button></form>
    <span className="archive-count">{count||0} berita ditemukan</span>
   </div>
-  <nav className="archive-categories" aria-label="Filter kategori"><Link className={!selectedCategory?'active':''} href={embedArchive?'/berita?embed=archive':'/berita'}>Semua</Link>{(categories||[]).map((c:any)=><Link key={c.id} className={selectedCategory===c.slug?'active':''} href={'/berita?kategori='+encodeURIComponent(c.slug)+(embedArchive?'&embed=archive':'')}>{c.name}</Link>)}</nav>
+  <nav className="archive-categories" aria-label="Filter kategori"><Link target={embedArchive?"_top":undefined} className={!selectedCategory?'active':''} href={embedArchive?'/berita?embed=archive':'/berita'}>Semua</Link>{(categories||[]).map((c:any)=><Link target={embedArchive?"_top":undefined} key={c.id} className={selectedCategory===c.slug?'active':''} href={'/berita?kategori='+encodeURIComponent(c.slug)+(embedArchive?'&embed=archive':'')}>{c.name}</Link>)}</nav>
   {selectedCategory&&!categoryId&&<p className="muted">Kategori yang dipilih tidak ditemukan. Menampilkan semua berita.</p>}
   {error?<p className="muted" role="status">Berita belum dapat dimuat. Silakan coba kembali.</p>:<><div className="archive-grid">{(data||[]).map((a:any)=><article className="news-card" key={a.id}>
-   <Link className="archive-card-image" href={'/berita/'+a.slug+(embedArchive?'?embed=archive':'')}>{a.featured_image?<img src={a.featured_image} alt={a.title} loading="lazy" decoding="async"/>:<span>KOMINFO</span>}</Link>
+   <Link target={embedArchive?"_top":undefined} className="archive-card-image" href={'/berita/'+a.slug+(embedArchive?'?embed=archive':'')}>{a.featured_image?<img src={a.featured_image} alt={a.title} loading="lazy" decoding="async"/>:<span>KOMINFO</span>}</Link>
    <span className="eyebrow">{categoryOf(a.categories)?.name||'Berita'}</span>
-   <h3><Link href={'/berita/'+a.slug+(embedArchive?'?embed=archive':'')}>{a.title}</Link></h3>
+   <h3><Link target={embedArchive?"_top":undefined} href={'/berita/'+a.slug+(embedArchive?'?embed=archive':'')}>{a.title}</Link></h3>
    {a.excerpt&&<p className="muted">{a.excerpt}</p>}
    <small className="archive-date">{a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long'}):''}</small>
   </article>)}</div>
-  {!data?.length&&<div className="archive-empty"><strong>Belum ada berita ditemukan</strong><p>Coba kata kunci lain atau pilih kategori yang berbeda.</p><Link href="/berita">Lihat semua berita</Link></div>}
+  {!data?.length&&<div className="archive-empty"><strong>Belum ada berita ditemukan</strong><p>Coba kata kunci lain atau pilih kategori yang berbeda.</p><Link target={embedArchive?"_top":undefined} href="/berita">Lihat semua berita</Link></div>}
   {totalPages>1&&<nav className="archive-pagination" aria-label="Halaman berita">
-   {page>1?<Link href={pageHref(page-1)} aria-label="Halaman sebelumnya">‹ Sebelumnya</Link>:<span className="disabled">‹ Sebelumnya</span>}
+   {page>1?<Link target={embedArchive?"_top":undefined} href={pageHref(page-1)} aria-label="Halaman sebelumnya">‹ Sebelumnya</Link>:<span className="disabled">‹ Sebelumnya</span>}
    <span>Halaman <strong>{page}</strong> dari {totalPages}</span>
-   {page<totalPages?<Link href={pageHref(page+1)} aria-label="Halaman berikutnya">Berikutnya ›</Link>:<span className="disabled">Berikutnya ›</span>}
+   {page<totalPages?<Link target={embedArchive?"_top":undefined} href={pageHref(page+1)} aria-label="Halaman berikutnya">Berikutnya ›</Link>:<span className="disabled">Berikutnya ›</span>}
   </nav>}</>}
  </main>{!embedArchive&&<PublicFooter/>}</>;
 }
