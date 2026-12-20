@@ -515,3 +515,16 @@ main.container>section+section{padding-top:5px}
   .embed-home-featured .embed-home-copy h2{font-size:21px}
   .embed-home-bottom{font-size:10px}
 }
+
+
+/* Blend embedded KOMINFO pages into the white Google Sites canvas. */
+body:has(.embed-home),
+body:has(.embed-archive),
+body:has(.embed-article){
+  background:#fff!important;
+}
+.embed-home,
+.embed-archive,
+.embed-article{
+  background:transparent!important;
+}
