@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {Bell,CheckCheck,RefreshCw,FileText,Clock3,CheckCircle2,AlertCircle} from 'lucide-react';
+import {Bell,CheckCheck,RefreshCw,FileText,Clock3,CheckCircle2,AlertCircle,Radio} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 
 type NotificationRow={
@@ -10,8 +10,7 @@ type NotificationRow={
 };
 const iconFor=(type:string)=>{
  if(type==='article_revision')return AlertCircle;
- if(type==='article_approved')return CheckCircle2;
- if(type==='article_published')return CheckCircle2;
+ if(type==='article_approved'||type==='article_published')return CheckCircle2;
  if(type==='article_submitted')return FileText;
  return Bell;
 };
@@ -21,6 +20,7 @@ export default function NotificationsPage(){
  const[loading,setLoading]=useState(true);
  const[busy,setBusy]=useState(false);
  const[message,setMessage]=useState('');
+ const[realtimeStatus,setRealtimeStatus]=useState('Menghubungkan…');
  const load=useCallback(async()=>{
   if(!supabase){setMessage('Layanan database belum tersedia.');setLoading(false);return}
   const{data:{user}}=await supabase.auth.getUser();
@@ -32,7 +32,33 @@ export default function NotificationsPage(){
   else {setItems((data||[]) as NotificationRow[]);setMessage('')}
   setLoading(false);
  },[]);
- useEffect(()=>{void load()},[load]);
+ useEffect(()=>{
+  if(!supabase){void load();return}
+  let active=true;
+  let channel:ReturnType<typeof supabase.channel>|null=null;
+  const connect=async()=>{
+   await load();
+   const{data:{user}}=await supabase.auth.getUser();
+   if(!active||!user)return;
+   channel=supabase.channel('admin-notifications-'+user.id)
+    .on('postgres_changes',{
+     event:'INSERT',schema:'public',table:'notifications',
+     filter:'recipient_id=eq.'+user.id,
+    },()=>{if(active)void load()})
+    .subscribe(status=>{
+     if(!active)return;
+     if(status==='SUBSCRIBED')setRealtimeStatus('Real-time aktif');
+     else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setRealtimeStatus('Koneksi terputus — mencoba kembali');
+     else if(status==='CLOSED')setRealtimeStatus('Koneksi ditutup');
+     else setRealtimeStatus('Menghubungkan…');
+    });
+  };
+  void connect();
+  return()=>{
+   active=false;
+   if(channel)void supabase.removeChannel(channel);
+  };
+ },[load]);
  const unread=items.filter(item=>!item.is_read).length;
  async function markAllRead(){
   if(!supabase||busy||!unread)return;
@@ -63,6 +89,7 @@ export default function NotificationsPage(){
     <button onClick={()=>void markAllRead()} disabled={!unread||busy} style={{display:'inline-flex',alignItems:'center',gap:7,padding:'9px 12px',border:0,borderRadius:8,background:'#171717',color:'white'}}><CheckCheck size={15}/> Tandai semua dibaca</button>
    </div>
   </div>
+  <div style={{display:'flex',alignItems:'center',gap:7,fontSize:12,color:'#666',margin:'8px 0 14px'}}><Radio size={14} color={realtimeStatus==='Real-time aktif'?'#15803d':'#888'}/><span>{realtimeStatus}</span></div>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,margin:'16px 0 20px'}}>
    <div style={{padding:15,border:'1px solid #eee',borderRadius:10,background:'white'}}><span className="muted" style={{fontSize:12}}>Belum dibaca</span><strong style={{display:'block',fontSize:26,marginTop:4}}>{unread}</strong></div>
    <div style={{padding:15,border:'1px solid #eee',borderRadius:10,background:'white'}}><span className="muted" style={{fontSize:12}}>Total tersimpan</span><strong style={{display:'block',fontSize:26,marginTop:4}}>{items.length}</strong></div>
