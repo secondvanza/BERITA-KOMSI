@@ -24,8 +24,11 @@ export default function AdminShell({children}:{children:React.ReactNode}){
    const{data:profile,error}=await supabase.from('profiles').select('full_name,role,is_active').eq('id',user.id).maybeSingle();if(!alive)return;
    if(error||!profile||!profile.is_active||!['super_admin','admin','editor','editor_in_chief','journalist'].includes(profile.role||'')){await supabase.auth.signOut();router.replace('/admin/login');return}
    setName(profile.full_name||user.email||'Redaksi KOMSI');setRole(profile.role||'');setChecking(false)};
-  verify();const{data:{subscription}}=supabase?.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||!session)router.replace('/admin/login')})||{data:{subscription:null}};
-  return()=>{alive=false;subscription?.unsubscribe()};
+  verify();const{data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+   if(event==='SIGNED_OUT'||!session){router.replace('/admin/login');return}
+   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event))void verify();
+  });
+  return()=>{alive=false;subscription.unsubscribe()};
  },[isPublic,path,router]);
  useEffect(()=>{setMobileOpen(false)},[path]);
  if(isPublic)return <>{children}</>;
