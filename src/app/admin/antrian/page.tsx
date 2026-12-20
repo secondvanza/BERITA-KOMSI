@@ -67,7 +67,7 @@ export default function EditorialQueue(){
  <Link href={'/admin/berita/'+a.id+'/edit'} style={{padding:'8px 11px',border:'1px solid #ddd',borderRadius:7,fontSize:12}}>Buka naskah</Link>
  {role==='journalist'&&(a.status==='draft'||a.status==='revision')&&<button disabled={!!busy} onClick={()=>void changeStatus(a,'in_review')}>Kirim untuk review</button>}
  {editors.includes(role)&&a.status==='in_review'&&<><button disabled={!!busy} onClick={()=>{setRevisionTarget(a);setRevisionNote('')}}>Minta revisi</button><button disabled={!!busy} onClick={()=>void changeStatus(a,'ready_to_publish')} style={{background:'#171717',color:'white',border:0,padding:'9px 12px',borderRadius:7}}>Setujui naskah</button></>}
- {editors.includes(role)&&a.status==='ready_to_publish'&&<><button disabled={!!busy} onClick={()=>void changeStatus(a,'revision')}>Kembalikan revisi</button><button disabled={!!busy} onClick={()=>void changeStatus(a,'published')} style={{background:'#c91f2c',color:'white',border:0,padding:'9px 12px',borderRadius:7}}>Terbitkan</button></>}
+ {editors.includes(role)&&a.status==='ready_to_publish'&&<><button disabled={!!busy} onClick={()=>{setRevisionTarget(a);setRevisionNote('')}}>Kembalikan revisi</button><button disabled={!!busy} onClick={()=>void changeStatus(a,'published')} style={{background:'#c91f2c',color:'white',border:0,padding:'9px 12px',borderRadius:7}}>Terbitkan</button></>}
  </div></article>):<p className="muted" style={{padding:18}}>Belum ada naskah pada tahap ini.</p>}
  </div>
  {revisionTarget&&<div role="dialog" aria-modal="true" aria-labelledby="revision-dialog-title" style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(0,0,0,.45)',display:'grid',placeItems:'center',padding:16}}>
@@ -83,5 +83,4 @@ export default function EditorialQueue(){
   </div>
  </div>}
  </div></>;
-}
 }
