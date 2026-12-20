@@ -222,3 +222,40 @@ main.container>section+section{padding-top:5px}
  .related-card-copy h3{font-size:14px}
  .related-card-copy p{font-size:11px}
 }
+
+
+/* News archive filters and pagination */
+.archive-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:22px 0 15px}
+.archive-search{display:flex;gap:8px;flex:1;max-width:620px}
+.archive-search input{flex:1;min-width:0;padding:12px 14px;border:1px solid #e3e3e7;border-radius:9px;background:#fff;outline:none}
+.archive-search input:focus{border-color:#d66a72;box-shadow:0 0 0 3px #c91f2c12}
+.archive-search button{padding:0 17px;border:0;border-radius:9px;background:var(--red);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.archive-search button:hover{background:var(--red-dark)}
+.archive-count{flex:none;color:#85858b;font-size:12px}
+.archive-categories{display:flex;gap:8px;overflow-x:auto;padding:3px 0 8px;margin-bottom:18px;scrollbar-width:thin}
+.archive-categories a{flex:none;padding:8px 13px;border:1px solid #e9e9ed;border-radius:30px;background:#fff;color:#555;font-size:12px;font-weight:700;transition:all .15s}
+.archive-categories a:hover,.archive-categories a.active{border-color:#efc4c7;background:#fff1f2;color:var(--red)}
+.archive-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.archive-grid .news-card{overflow:hidden;padding:0 0 15px;border:1px solid #ececef;border-radius:13px;background:#fff;box-shadow:0 5px 18px #17171708;transition:transform .2s,box-shadow .2s}
+.archive-grid .news-card:hover{transform:translateY(-3px);box-shadow:0 13px 28px #17171712}
+.archive-card-image{display:grid;place-items:center;height:190px;overflow:hidden;background:#f0f0f2;color:var(--red);font-weight:900;letter-spacing:.12em}
+.archive-card-image img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
+.archive-grid .news-card:hover .archive-card-image img{transform:scale(1.035)}
+.archive-grid .news-card>.eyebrow,.archive-grid .news-card>h3,.archive-grid .news-card>p,.archive-date{display:block;margin-left:16px;margin-right:16px}
+.archive-grid .news-card>.eyebrow{margin-top:14px}
+.archive-grid .news-card h3{margin-top:8px;margin-bottom:8px;font-size:17px;line-height:1.4;letter-spacing:-.02em}
+.archive-grid .news-card h3 a:hover{color:var(--red)}
+.archive-grid .news-card p{font-size:13px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.archive-date{margin-top:12px;color:#999;font-size:11px}
+.archive-empty{margin:28px 0;padding:35px 20px;border:1px dashed #ddd;border-radius:13px;background:#fff;text-align:center}
+.archive-empty strong{font-size:16px}
+.archive-empty p{color:#85858b;font-size:13px}
+.archive-empty a{display:inline-block;margin-top:5px;color:var(--red);font-size:13px;font-weight:800}
+.archive-pagination{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:32px;padding-top:22px;border-top:1px solid #e9e9ed}
+.archive-pagination a,.archive-pagination>span:not(:nth-child(2)){padding:10px 14px;border:1px solid #e7e7eb;border-radius:8px;background:#fff;color:#444;font-size:12px;font-weight:750}
+.archive-pagination a:hover{border-color:#efc4c7;background:#fff4f4;color:var(--red)}
+.archive-pagination>span:nth-child(2){color:#85858b;font-size:12px}
+.archive-pagination .disabled{color:#b8b8bd!important;background:#f8f8f9!important}
+@media(max-width:900px){.archive-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}}
+@media(max-width:600px){.archive-toolbar{align-items:stretch;flex-direction:column}.archive-search{max-width:none}.archive-search button{min-height:42px}.archive-count{font-size:11px}.archive-grid{gap:12px}.archive-card-image{height:145px}.archive-grid .news-card h3{font-size:14px}.archive-grid .news-card p{font-size:12px}.archive-grid .news-card>.eyebrow,.archive-grid .news-card>h3,.archive-grid .news-card>p,.archive-date{margin-left:11px;margin-right:11px}.archive-pagination{gap:8px}.archive-pagination a,.archive-pagination>span:not(:nth-child(2)){padding:9px 10px}.archive-pagination>span:nth-child(2){font-size:10px}}
+@media(max-width:390px){.archive-grid{grid-template-columns:1fr}.archive-card-image{height:190px}}
