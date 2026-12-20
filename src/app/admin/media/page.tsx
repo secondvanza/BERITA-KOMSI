@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {supabase} from '@/lib/supabase';
+import {logAdminActivity} from '@/lib/admin-audit';
 import {Upload,Trash2,Copy} from 'lucide-react';
 
 const MAX_FILE_SIZE=10*1024*1024;
@@ -43,7 +44,7 @@ export default function Media(){
    await supabase.storage.from('komsi-media').remove([path]);
    setMsg('Metadata media gagal disimpan: '+result.error.message);
   }else{
-   setMsg('File berhasil diunggah dan siap digunakan.');
+   await logAdminActivity('media_uploaded','media',result.data.id,{file_name:file.name,mime_type:file.type,size_bytes:file.size});setMsg('File berhasil diunggah dan siap digunakan.');
    setFile(null);
    await load();
   }
@@ -53,14 +54,14 @@ export default function Media(){
   if(!supabase||!['admin','super_admin'].includes(role)){setMsg('Hanya admin yang dapat mengganti logo website.');return}
   const url=supabase.storage.from('komsi-media').getPublicUrl(m.file_path).data.publicUrl;
   const{error}=await supabase.from('site_settings').upsert({key:'logo_url',value:url});
-  setMsg(error?.message||'Logo KOMSI berhasil diterapkan pada website.');
+  if(!error)await logAdminActivity('site_logo_changed','settings',null,{media_id:m.id});setMsg(error?.message||'Logo KOMSI berhasil diterapkan pada website.');
  }
  async function saveAltText(m:any){
   if(!supabase)return;
   const altText=(altDrafts[m.id]||'').trim();
   const{error}=await supabase.from('media').update({alt_text:altText||null}).eq('id',m.id);
   setMsg(error?'Gagal menyimpan teks alternatif: '+error.message:'Teks alternatif berhasil disimpan.');
-  if(!error)await load();
+  if(!error){await logAdminActivity('media_alt_text_updated','media',m.id,{alt_text:altText});await load();}
  }
  async function copyUrl(m:any){
   if(!supabase)return;
@@ -84,7 +85,7 @@ export default function Media(){
   if(storageError){setMsg('File tidak dapat dihapus: '+storageError.message);return}
   const{error}=await supabase.from('media').delete().eq('id',m.id);
   if(error){setMsg('File terhapus, tetapi metadata gagal dihapus: '+error.message);return}
-  setMsg('Media berhasil dihapus.');
+  await logAdminActivity('media_deleted','media',m.id,{file_name:m.file_name});setMsg('Media berhasil dihapus.');
   await load();
  }
  const isAdmin=['admin','super_admin'].includes(role);
