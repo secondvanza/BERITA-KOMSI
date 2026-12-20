@@ -5,7 +5,7 @@ import {useParams,useRouter} from 'next/navigation';
 import ArticleEditor from '@/components/ArticleEditor';
 import {supabase} from '@/lib/supabase';
 
-const allStatuses=['draft','in_review','revision','scheduled','published','archived'];
+const allStatuses=['draft','in_review','revision','ready_to_publish','scheduled','published','archived'];
 const localDate=(value:string|null)=>{if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const localInput=(date:Date)=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 const publishers=['super_admin','admin','editor','editor_in_chief'];
@@ -126,7 +126,7 @@ export default function EditArticle(){
   <label>URL gambar utama</label><input value={image} onChange={e=>{autoThumbnailRef.current=null;setImage(e.target.value)}} style={field}/><p style={{fontSize:12,color:'#64748b',margin:'-12px 0 18px'}}>Jika gambar utama kosong dan tautan YouTube diisi, thumbnail YouTube akan terpasang otomatis sebagai gambar utama berita.</p>
   <label>Link embed YouTube (opsional)</label><input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://youtu.be/xxxxxxxxxxx atau https://www.youtube.com/watch?v=xxxxxxxxxxx" style={field}/><p style={{fontSize:12,color:"#64748b",margin:"-12px 0 18px"}}>Tempel tautan video YouTube agar pemutar video tampil langsung di halaman berita.</p>
   <p aria-live="polite" style={{fontSize:13,color:'#64748b',margin:'4px 0 14px'}}>◉ {autoMessage}</p>
-  <label>Status</label><select value={status} onChange={e=>setStatus(e.target.value)} style={field}>{(role==='journalist'?journalistStatuses:allStatuses).map(s=><option key={s} value={s}>{s}</option>)}</select>
+  <label>Status</label><select value={status} onChange={e=>setStatus(e.target.value)} style={field}>{(role==='journalist'?journalistStatuses:allStatuses).map(s=><option key={s} value={s}>{({draft:'Draft',in_review:'Menunggu Review',revision:'Revisi',ready_to_publish:'Siap Terbit',scheduled:'Terjadwal',published:'Terbit',archived:'Arsip'} as Record<string,string>)[s]||s}</option>)}</select>
   <label>Isi berita</label>{status==='scheduled'&&publishers.includes(role)&&<><label>Waktu publikasi</label><input type='datetime-local' min={localInput(new Date(Date.now()+60000))} value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)} style={field}/></>}<ArticleEditor value={content} onChange={setContent}/>
   {msg&&<p role="status">{msg}</p>}
   <button disabled={saving||!title.trim()} onClick={save} style={primary}>{saving?'Menyimpan…':'Simpan perubahan'}</button>

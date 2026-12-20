@@ -5,14 +5,14 @@ import {useEffect,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 import {LayoutDashboard,Newspaper,FolderOpen,Image,CalendarDays,Users,Settings,LogOut,MessageSquare,Menu,X,ExternalLink,Clock3,Database} from 'lucide-react';
 
-const nav=[['Dashboard','/admin/dashboard',LayoutDashboard],['Berita','/admin/berita',Newspaper],['Kategori','/admin/kategori',FolderOpen],['Tag','/admin/tag',FolderOpen],['Halaman','/admin/halaman',FolderOpen],['Media','/admin/media',Image],['Agenda','/admin/agenda',CalendarDays],['Komentar','/admin/komentar',MessageSquare],['Revisi','/admin/revisi',Newspaper],['Newsletter','/admin/newsletter',MessageSquare],['Aktivitas Admin','/admin/aktivitas',Clock3],['Backup Konten','/admin/backup',Database],['Pengguna','/admin/pengguna',Users],['Pengaturan','/admin/pengaturan',Settings]] as const;
+const nav=[['Dashboard','/admin/dashboard',LayoutDashboard],['Berita','/admin/berita',Newspaper],['Antrean Editorial','/admin/antrian',Clock3],['Kategori','/admin/kategori',FolderOpen],['Tag','/admin/tag',FolderOpen],['Halaman','/admin/halaman',FolderOpen],['Media','/admin/media',Image],['Agenda','/admin/agenda',CalendarDays],['Komentar','/admin/komentar',MessageSquare],['Revisi','/admin/revisi',Newspaper],['Newsletter','/admin/newsletter',MessageSquare],['Aktivitas Admin','/admin/aktivitas',Clock3],['Backup Konten','/admin/backup',Database],['Pengguna','/admin/pengguna',Users],['Pengaturan','/admin/pengaturan',Settings]] as const;
 const publicPaths=['/admin/login','/admin/accept-invitation','/admin/accept-password-reset','/admin/reset-password'];
 function canAccessAdminPath(role:string,path:string){
  if(['super_admin','admin'].includes(role))return true;
  if(path==='/admin/pengguna'||path.startsWith('/admin/pengguna/')||path==='/admin/pengaturan'||path.startsWith('/admin/pengaturan/'))return false;
  if(path==='/admin/backup'||path.startsWith('/admin/backup/'))return ['super_admin','admin'].includes(role);
  if(path==='/admin/aktivitas'||path.startsWith('/admin/aktivitas/'))return ['super_admin','admin','editor_in_chief'].includes(role);
- if(role==='journalist')return ['/admin/dashboard','/admin/berita','/admin/media','/admin/revisi'].some(root=>path===root||path.startsWith(root+'/'));
+ if(role==='journalist')return ['/admin/dashboard','/admin/berita','/admin/antrian','/admin/media','/admin/revisi'].some(root=>path===root||path.startsWith(root+'/'));
  if(role==='editor'||role==='editor_in_chief')return true;
  return false;
 }
