@@ -11,6 +11,9 @@ export default function Articles(){
  const[q,setQ]=useState('');
  const[loading,setLoading]=useState(true);
  const[status,setStatus]=useState('all');
+ const[categories,setCategories]=useState<any[]>([]);
+ const[category,setCategory]=useState('all');
+ const[sort,setSort]=useState('newest');
  const[role,setRole]=useState('');
  const[page,setPage]=useState(1);
  const[total,setTotal]=useState(0);
@@ -18,6 +21,8 @@ export default function Articles(){
 
  useEffect(()=>{let active=true;(async()=>{
   if(!supabase)return;
+  const{data:categoryRows}=await supabase.from('categories').select('id,name').order('name');
+  if(active)setCategories(categoryRows||[]);
   const{data:{user}}=await supabase.auth.getUser();
   if(user){const{data:profile}=await supabase.from('profiles').select('role').eq('id',user.id).maybeSingle();if(active)setRole(profile?.role||'');}
  })();return()=>{active=false}},[]);
@@ -27,8 +32,9 @@ export default function Articles(){
   const timer=window.setTimeout(async()=>{
    if(!supabase){setLoading(false);return}
    setLoading(true);setMessage('');
-   let query=supabase.from('articles').select('id,title,slug,status,created_at,categories(name)',{count:'exact'}).order('created_at',{ascending:false});
+   let query=supabase.from('articles').select('id,title,slug,status,created_at,category_id,categories(name)',{count:'exact'}).order('created_at',{ascending:sort==='newest'});
    if(status!=='all')query=query.eq('status',status);
+   if(category!=='all')query=query.eq('category_id',category);
    if(q.trim())query=query.ilike('title','%'+q.trim()+'%');
    const{data,error,count}=await query.range((page-1)*pageSize,page*pageSize-1);
    if(!active)return;
@@ -37,7 +43,7 @@ export default function Articles(){
    setLoading(false);
   },250);
   return()=>{active=false;window.clearTimeout(timer)}
- },[page,q,status]);
+ },[page,q,status,category,sort]);
 
  const pageCount=Math.max(1,Math.ceil(total/pageSize));
  async function remove(id:string){
@@ -63,6 +69,8 @@ export default function Articles(){
   <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:15}}>
    <div style={search}><Search size={17}/><input placeholder="Cari judul berita…" value={q} onChange={e=>{setQ(e.target.value);setPage(1)}} style={{border:0,outline:0,width:'100%'}}/></div>
    <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}} style={{padding:10,border:'1px solid #ddd',borderRadius:8}}><option value="all">Semua status</option>{['draft','in_review','revision','ready_to_publish','published','scheduled','archived'].map(s=><option key={s} value={s}>{({draft:'Draft',in_review:'Menunggu Review',revision:'Revisi',ready_to_publish:'Siap Terbit',published:'Terbit',scheduled:'Terjadwal',archived:'Arsip'} as Record<string,string>)[s]}</option>)}</select>
+   <select value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}} style={{padding:10,border:'1px solid #ddd',borderRadius:8}}><option value="all">Semua kategori</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+   <select value={sort} onChange={e=>{setSort(e.target.value);setPage(1)}} style={{padding:10,border:'1px solid #ddd',borderRadius:8}}><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select>
   </div>
   {message&&<p role="status" className="muted">{message}</p>}
   <div style={{background:'white',border:'1px solid #eee',borderRadius:10,marginTop:20,overflowX:'auto'}}>

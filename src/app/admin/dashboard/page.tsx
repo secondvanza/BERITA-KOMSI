@@ -38,10 +38,12 @@ export default function Dashboard(){
   if(!active)return;
   if([a,b,c,d,e,f,g].some(x=>x.error))setMsg('Sebagian statistik belum dapat dimuat. Periksa izin database atau muat ulang halaman.');
   setStats({articles:a.count||0,published:b.count||0,review:c.count||0,views:d.count||0,viewsWeek:g.count||0,events:e.count||0,comments:f.count||0});
+  let pendingQuery=supabase.from('articles').select('id,title,status,created_at,scheduled_at,author_id').in('status',['in_review','revision','ready_to_publish','scheduled']).order('created_at',{ascending:false}).limit(12);
+  if(profile.role==='journalist')pendingQuery=pendingQuery.eq('author_id',user.id);
   const[{data:articles,error:articleError},{data:logs,error:logError},{data:pending,error:pendingError}]=await Promise.all([
    supabase.from('articles').select('id,title,status,created_at').order('created_at',{ascending:false}).limit(7),
    supabase.from('activity_logs').select('id,action,entity_type,entity_id,details,created_at').order('created_at',{ascending:false}).limit(8),
-   supabase.from('articles').select('id,title,status,created_at,scheduled_at').in('status',['in_review','revision','ready_to_publish','scheduled']).order('created_at',{ascending:false}).limit(12)
+   pendingQuery
   ]);
   if(!active)return;
   if(articleError)setMsg('Gagal memuat berita terbaru: '+articleError.message);
