@@ -8,6 +8,7 @@ import PublicHeader from '@/components/PublicHeader';
 import PublicFooter from '@/components/PublicFooter';
 import SocialShare from '@/components/SocialShare';
 import ArticleViewTracker from '@/components/ArticleViewTracker';
+import EmbedTopNavigation from '@/components/EmbedTopNavigation';
 
 export async function generateMetadata({params,searchParams}:{params:Promise<{slug:string}>,searchParams:Promise<{share?:string}>}){
  const[{slug},{share}]=await Promise.all([params,searchParams]);
@@ -62,7 +63,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
  const tagLinks=tagResult.data||[];
  const comments=commentResult.data||[];
  const relatedArticles=relatedResult.data||[];
- return <>{!embedded&&<PublicHeader/>}<ArticleViewTracker articleId={a.id}/><main className={'container article-detail'+(embedded?' embed-article':'')} style={{maxWidth:850,padding:embedded?'20px 0 35px':'45px 0 80px'}}> 
+ return <>{embedded&&<EmbedTopNavigation/>}{!embedded&&<PublicHeader/>}<ArticleViewTracker articleId={a.id}/><main className={'container article-detail'+(embedded?' embed-article':'')} style={{maxWidth:850,padding:embedded?'20px 0 35px':'45px 0 80px'}}> 
   <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
   <h1 className="article-detail-title" style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
