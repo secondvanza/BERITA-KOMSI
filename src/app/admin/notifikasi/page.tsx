@@ -39,7 +39,7 @@ export default function NotificationsPage(){
   let channel:ReturnType<typeof client.channel>|null=null;
   const connect=async()=>{
    await load();
-   const{data:{user}}=await supabase.auth.getUser();
+   const{data:{user}}=await client.auth.getUser();
    if(!active||!user)return;
    channel=client.channel('admin-notifications-'+user.id)
     .on('postgres_changes',{
