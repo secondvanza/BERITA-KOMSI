@@ -42,6 +42,8 @@
 
 - Pemeriksaan penghapusan media kini juga memeriksa relasi `article_media.media_id`, bukan hanya featured image, cover agenda, dan logo.
 - Tujuan navigasi notifikasi kini dibatasi ke rute internal admin yang dikenal; URL tidak valid diarahkan ke antrean editorial.
+- Kalender editorial kini mengambil agenda dan berita terjadwal hanya untuk rentang bulan yang sedang ditampilkan. Perpindahan bulan memicu pemuatan ulang, sehingga tidak bergantung pada daftar global yang sebelumnya dibatasi 500 berita terjadwal.
+
 ## Status
 - Perubahan kode dan dokumentasi berada di branch fitur.
 - Tidak ada perubahan konten artikel, akun, atau data produksi.
