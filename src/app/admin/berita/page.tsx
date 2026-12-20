@@ -49,6 +49,7 @@ export default function Articles(){
   window.setTimeout(()=>setMessage(''),2500);
  }
  async function publish(id:string){
+  if(!confirm('Terbitkan berita ini sekarang? Berita akan tampil kepada publik.'))return;
   if(!['super_admin','admin','editor','editor_in_chief'].includes(role)){setMessage('Hanya editor atau admin yang dapat menerbitkan berita.');return}
   const{error}=await supabase!.from('articles').update({status:'published',published_at:new Date().toISOString(),scheduled_at:null}).eq('id',id);
   if(error){setMessage('Gagal menerbitkan berita: '+error.message);return}
