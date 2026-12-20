@@ -138,7 +138,7 @@ export default function NewArticle(){
   const{error}=await supabase.from('articles').update({status,scheduled_at:status==='scheduled'?new Date(scheduled).toISOString():null,published_at:null}).eq('id',id);
   setBusy(false);if(error){finalizing.current=false;setMessage('Gagal menyimpan berita: '+error.message);return}window.localStorage.removeItem('komsi:article-draft:'+user.id);router.push('/admin/berita');
  }
- return <div style={{maxWidth:1000}}>
+ return <div className="admin-page admin-article-form" style={{maxWidth:1000}}>
   <div className="eyebrow">Redaksi / Berita</div><h1>Tulis berita baru</h1>
   <label>Judul berita</label><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Masukkan judul berita" style={input}/>
   <label>Ringkasan berita</label><textarea value={excerpt} onChange={e=>setExcerpt(e.target.value)} rows={3} style={input}/>
