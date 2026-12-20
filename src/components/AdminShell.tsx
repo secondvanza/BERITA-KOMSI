@@ -71,7 +71,7 @@ export default function AdminShell({children}:{children:React.ReactNode}){
    <button onClick={logout} style={{margin:'20px 10px',background:'transparent',border:0,color:'#ddd',textAlign:'left',cursor:'pointer'}}><LogOut size={16} style={{verticalAlign:'middle',marginRight:8}}/>Keluar</button>
   </aside>
   <section style={{minWidth:0}}>
-   <header style={{background:'white',padding:'13px 22px',borderBottom:'1px solid #eee',display:'flex',alignItems:'center',gap:12}}><b>KOMSI NEWS / PANEL REDAKSI</b><Link href="/" style={{marginLeft:'auto',fontSize:13,color:'#c91f2c'}}>Lihat website ↗</Link></header>
+   <header style={{background:'white',padding:'13px 22px',borderBottom:'1px solid #eee',display:'flex',alignItems:'center',gap:12}}><b>KOMINFO [KOMSI INFO] / PANEL REDAKSI</b><Link href="/" style={{marginLeft:'auto',fontSize:13,color:'#c91f2c'}}>Lihat website ↗</Link></header>
    <div className="admin-main">{children}</div>
   </section>
  </div>;

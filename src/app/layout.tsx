@@ -5,18 +5,18 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://berita-komsi.vercel
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'KOMSI NEWS | Portal Informasi KOMSI',
+  title: 'KOMINFO [KOMSI INFO] | Portal Informasi KOMSI',
   description: 'Portal berita, kegiatan, prestasi, dan informasi Komunitas Seni.',
   openGraph: {
     type: 'website',
-    siteName: 'KOMSI NEWS',
-    title: 'KOMSI NEWS | Portal Informasi KOMSI',
+    siteName: 'KOMINFO [KOMSI INFO]',
+    title: 'KOMINFO [KOMSI INFO] | Portal Informasi KOMSI',
     description: 'Portal berita, kegiatan, prestasi, dan informasi Komunitas Seni.',
     url: siteUrl,
   },
   twitter: {
     card: 'summary',
-    title: 'KOMSI NEWS | Portal Informasi KOMSI',
+    title: 'KOMINFO [KOMSI INFO] | Portal Informasi KOMSI',
     description: 'Portal berita, kegiatan, prestasi, dan informasi Komunitas Seni.',
   },
 };
