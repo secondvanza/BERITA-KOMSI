@@ -39,7 +39,7 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
   metadataBase:new URL(siteUrl),
   title,description,
   alternates:{canonical},
-  openGraph:{type:'article',locale:'id_ID',title,description,url:shareUrl.toString(),images,publishedTime:data.published_at||undefined,siteName:'KOMSI NEWS'},
+  openGraph:{type:'article',locale:'id_ID',title,description,url:shareUrl.toString(),images,publishedTime:data.published_at||undefined,siteName:'KOMINFO [KOMSI INFO]'},
   twitter:{card:'summary_large_image',title,description,images},
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large'}}
  };
