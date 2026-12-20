@@ -53,6 +53,11 @@ export default function NewArticle(){
    const filePath=user.id+'/berita/'+Date.now()+'-'+safeName;
    const{error}=await supabase.storage.from('komsi-media').upload(filePath,file,{upsert:false,contentType:file.type});
    if(error)throw error;
+   const{error:metadataError}=await supabase.from('media').insert({uploaded_by:user.id,file_path:filePath,file_name:file.name,mime_type:file.type,size_bytes:file.size});
+   if(metadataError){
+    await supabase.storage.from('komsi-media').remove([filePath]);
+    throw new Error('File terunggah, tetapi metadata Media Library gagal disimpan: '+metadataError.message);
+   }
    const publicUrl=supabase.storage.from('komsi-media').getPublicUrl(filePath).data.publicUrl;
    if(!publicUrl)throw new Error('URL publik gambar tidak berhasil dibuat.');
    setImage(publicUrl);
