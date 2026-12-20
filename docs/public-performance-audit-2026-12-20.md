@@ -40,6 +40,8 @@
 - Endpoint komentar/newsletter memeriksa origin, content type, honeypot, waktu pengisian, validasi input, throttling best-effort, dan sekarang membaca body JSON secara streaming dengan batas 4 KiB (komentar) / 2 KiB (newsletter), termasuk saat Content-Length tidak tersedia.
 - Throttling Map tetap per-instance serverless, bukan proteksi terdistribusi. Untuk produksi bertrafik tinggi, pindahkan ke penyimpanan rate-limit bersama.
 
+- Pemeriksaan penghapusan media kini juga memeriksa relasi `article_media.media_id`, bukan hanya featured image, cover agenda, dan logo.
+- Tujuan navigasi notifikasi kini dibatasi ke rute internal admin yang dikenal; URL tidak valid diarahkan ke antrean editorial.
 ## Status
 - Perubahan kode dan dokumentasi berada di branch fitur.
 - Tidak ada perubahan konten artikel, akun, atau data produksi.
