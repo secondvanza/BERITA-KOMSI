@@ -162,7 +162,7 @@ export default function NewArticle(){
    {image&&<div style={{marginTop:8}}><img src={image} alt="Pratinjau gambar utama berita" style={{display:'block',maxWidth:'100%',width:360,maxHeight:220,objectFit:'cover',borderRadius:7}}/><button type="button" onClick={()=>{setImage('');setImageMessage('Gambar utama dihapus dari formulir. File di Media Library tetap tersimpan.')}} style={{marginTop:8}}>Hapus pilihan gambar</button></div>}
   </div>
   <label>Sumber berita (opsional)</label><input value={source} onChange={e=>setSource(e.target.value)} placeholder="Nama sumber" style={input}/>
-  <label>URL sumber (opsional)</label><input value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://…" style={input}/>
+  <label>Link embed YouTube (opsional)</label><input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://youtu.be/xxxxxxxxxxx atau https://www.youtube.com/watch?v=xxxxxxxxxxx" style={input}/><p style={{fontSize:12,color:"#64748b",margin:"-12px 0 18px"}}>Tempel tautan video YouTube. Video akan ditampilkan sebagai pemutar yang bisa diputar langsung pada halaman berita.</p>
   <label>Isi berita</label><div style={{marginTop:8}}><ArticleEditor value={content} onChange={setContent}/></div>
   <p aria-live="polite" style={{fontSize:13,color:'#64748b',marginTop:12}}>◉ {autoMessage}</p>
   {publishers.includes(role)&&<div style={{background:'white',padding:15,border:'1px solid #eee',borderRadius:8,marginTop:18}}><b>Jadwalkan publikasi</b><input type="datetime-local" min={localInput(new Date(Date.now()+60000))} value={scheduled} onChange={e=>setScheduled(e.target.value)} style={input}/></div>}
