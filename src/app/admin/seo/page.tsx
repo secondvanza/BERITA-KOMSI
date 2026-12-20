@@ -41,12 +41,42 @@ export default function SeoQualityCenter(){
     <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'start',flexWrap:'wrap'}}><div style={{minWidth:0,flex:1}}><strong>{a.title||'Tanpa judul'}</strong><div className="muted" style={{fontSize:12,marginTop:5}}>{a.status.replace(/_/g,' ')} · {a.slug?'/berita/'+a.slug:'slug kosong'}</div></div><div style={{fontWeight:800,color:a.score===100?'#16803c':a.score>=70?'#a66a00':'#b91c2c'}}>{a.score}%</div></div>
     <div style={{height:7,background:'#eee',borderRadius:20,overflow:'hidden'}}><div style={{width:a.score+'%',height:'100%',background:a.score===100?'#16803c':a.score>=70?'#d49a28':'#c91f2c'}}/></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:7}}>{a.items.map(item=><div key={item.label} style={{display:'flex',gap:7,alignItems:'start',fontSize:12,color:item.ok?'#287344':'#9a5a00'}}>{item.ok?<CheckCircle2 size={14}/>:<AlertTriangle size={14}/>}<span><b>{item.label}:</b> {item.detail}</span></div>)}</div>
+    <ImageQualityCheck source={a.featured_image||youtubeThumbnail(a.source_url)} slug={a.slug} published={a.status==='published'}/>
     <div style={{display:'flex',gap:14,flexWrap:'wrap',fontSize:13}}><Link href={'/admin/berita/'+a.id+'/edit'} style={{color:'#b91c2c',fontWeight:700}}>Perbaiki artikel</Link>{a.status==='published'&&a.slug&&<a href={'/berita/'+a.slug} target="_blank" rel="noreferrer" style={{display:'inline-flex',alignItems:'center',gap:5}}>Lihat artikel <ExternalLink size={13}/></a>}{a.status==='published'&&a.slug&&<a href={'/berita/'+a.slug+'?share=komsi-seo-check'} target="_blank" rel="noreferrer">Cek URL berbagi</a>}</div>
    </article>):<p className="muted">Tidak ada artikel yang sesuai dengan filter.</p>}
   </section>
   <p className="muted" style={{fontSize:12,margin:0}}>Catatan: skor merupakan panduan editorial, bukan jaminan peringkat Google atau keberhasilan thumbnail WhatsApp. Data dibatasi hingga 300 artikel terbaru.</p>
  </div>;
 }
+
+function youtubeThumbnail(url:string|null){if(!url)return null;try{const u=new URL(url);const host=u.hostname.replace(/^www\\./,'').toLowerCase();if(!['youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com'].includes(host))return null;const p=u.pathname.split('/').filter(Boolean);const id=host==='youtu.be'?p[0]:u.pathname==='/watch'?u.searchParams.get('v'):['embed','shorts','live'].includes(p[0])?p[1]:null;return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?'https://img.youtube.com/vi/'+id+'/hqdefault.jpg':null}catch{return null}}
+function inspectImage(url:string):Promise<{width:number;height:number}>{return new Promise((resolve,reject)=>{const img=new window.Image();img.onload=()=>resolve({width:img.naturalWidth,height:img.naturalHeight});img.onerror=()=>reject(new Error('Gambar gagal dimuat atau server menolak permintaan.'));img.src=url;})}
+function ImageQualityCheck({source,slug,published}:{source:string|null;slug:string|null;published:boolean}){
+ const[busy,setBusy]=useState(false);const[result,setResult]=useState('');
+ async function run(){
+  if(!source){setResult('Belum ada gambar utama atau thumbnail YouTube.');return}
+  setBusy(true);setResult('');
+  try{
+   const original=await inspectImage(source);
+   const ratio=original.width/original.height;
+   const warnings:string[]=[];
+   if(original.width<1200||original.height<630)warnings.push('Resolusi sumber di bawah rekomendasi 1200 × 630 px');
+   if(Math.abs(ratio-(1200/630))>0.18)warnings.push('Rasio sumber bukan 1,91:1; hasil crop dapat berbeda');
+   if(published&&slug){
+    const preview=await inspectImage('/og/berita/'+encodeURIComponent(slug));
+    if(preview.width<600||preview.height<315)warnings.push('Endpoint thumbnail sosial menghasilkan gambar beresolusi rendah');
+    setResult('Sumber '+original.width+' × '+original.height+' px. Thumbnail sosial berhasil dimuat: '+preview.width+' × '+preview.height+' px.'+(warnings.length?' Catatan: '+warnings.join('; ')+'.':' Ukuran sumber memenuhi rekomendasi.'));
+   }else setResult('Gambar berhasil dimuat: '+original.width+' × '+original.height+' px.'+(warnings.length?' Catatan: '+warnings.join('; ')+'.':' Ukuran sumber memenuhi rekomendasi.'));
+  }catch(e:any){setResult('Pemeriksaan gagal: '+(e?.message||'gambar tidak dapat dimuat.'))}
+  finally{setBusy(false)}
+ }
+ return <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',padding:'10px 12px',border:'1px solid #eee',borderRadius:8,background:'#fafafa'}}>
+  <button type="button" onClick={()=>void run()} disabled={busy||!source} style={{...action,padding:'7px 10px',fontSize:12}}><ImageIcon size={14}/>{busy?'Memeriksa gambar…':'Uji gambar & thumbnail'}</button>
+  {published&&slug&&<a href={'/og/berita/'+encodeURIComponent(slug)} target="_blank" rel="noreferrer" style={{fontSize:12,color:'#b91c2c'}}>Buka thumbnail sosial</a>}
+  {result&&<span role="status" style={{fontSize:12,color:result.startsWith('Pemeriksaan gagal')?'#b91c2c':'#475569',flexBasis:'100%'}}>{result}</span>}
+ </div>
+}
+
 function Metric({icon,label,value}:{icon:React.ReactNode;label:string;value:string}){return <div style={panel}><div style={{display:'flex',justifyContent:'space-between',color:'#777'}}><span>{label}</span><span style={{color:'#c91f2c'}}>{icon}</span></div><strong style={{display:'block',fontSize:28,marginTop:10}}>{value}</strong></div>}
 const panel:React.CSSProperties={background:'white',border:'1px solid #ececec',borderRadius:12,padding:17};
 const action:React.CSSProperties={display:'inline-flex',alignItems:'center',gap:8,padding:'10px 13px',border:'1px solid #ddd',borderRadius:8,background:'white',cursor:'pointer'};
