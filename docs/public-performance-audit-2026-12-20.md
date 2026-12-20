@@ -6,6 +6,8 @@
 2. Arsip kategori menggunakan revalidasi 60 detik dan membatasi daftar ke 100 berita terbaru.
 3. Arsip tag menggunakan revalidasi 60 detik dan membatasi relasi artikel hingga 200 baris.
 4. Thumbnail pada arsip kategori dan tag menggunakan lazy loading dan asynchronous decoding.
+5. Sitemap menggunakan pagination 500 baris per permintaan untuk menghindari batas hasil API Supabase, dan direvalidasi setiap jam.
+6. Halaman informasi publik menggunakan revalidasi 60 detik.
 
 ## Kontrol yang telah ada dan dipertahankan
 
