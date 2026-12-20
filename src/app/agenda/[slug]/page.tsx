@@ -29,7 +29,7 @@ export default async function AgendaDetail({params}:{params:Promise<{slug:string
  const{slug}=await params;
  const{data:event}=supabase?await supabase.from('events').select('id,title,slug,location,starts_at,ends_at,description,cover_image').eq('slug',slug).eq('status','published').maybeSingle():{data:null};
  if(!event)notFound();
- return <><PublicHeader/><main className="container" style={{maxWidth:900,padding:'45px 0 70px'}}>
+ return <><PublicHeader/><main className="container agenda-detail" style={{maxWidth:900,padding:'45px 0 70px'}}>
   <Link href="/agenda" style={{color:'#c91f2c',fontWeight:700}}>← Kembali ke agenda</Link>
   <div style={{marginTop:25}}><span className="eyebrow">Agenda KOMSI</span><h1 className="section-title">{event.title}</h1></div>
   <div style={{display:'flex',gap:18,flexWrap:'wrap',margin:'18px 0',color:'#666'}}>
