@@ -26,6 +26,12 @@
 - Belum dilakukan pengukuran Lighthouse/Core Web Vitals, profiling query, atau pengujian beban. Rekomendasi indeks database harus berdasarkan EXPLAIN ANALYZE pada query produksi, bukan dugaan.
 - Revalidasi 60 detik adalah kebijakan cache halaman; hasil dan perilaku runtime tetap perlu diverifikasi setelah build.
 
+## Temuan Supabase Performance Advisor
+
+- Advisor menemukan foreign key `notifications.article_id` belum memiliki indeks. Migration baru menambahkan `notifications_article_id_idx`.
+- Advisor juga menandai `notifications_unread_idx` belum terpakai. Indeks tersebut tidak dihapus karena statistik pemakaian dapat masih rendah pada fase awal; evaluasi ulang setelah beban penggunaan terkumpul.
+- Migration indeks artikel notifikasi belum diterapkan ke database produksi. Perlu diterapkan dan diverifikasi setelah peninjauan serta saat jadwal perubahan database disetujui.
+
 ## Status
 - Perubahan kode dan dokumentasi berada di branch fitur.
 - Tidak ada perubahan konten artikel, akun, atau data produksi.
