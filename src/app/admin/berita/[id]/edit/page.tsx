@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useParams,useRouter} from 'next/navigation';
 import ArticleEditor from '@/components/ArticleEditor';
@@ -10,6 +10,7 @@ const localDate=(value:string|null)=>{if(!value)return '';const d=new Date(value
 const localInput=(date:Date)=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 const publishers=['super_admin','admin','editor','editor_in_chief'];
 const journalistStatuses=['draft','in_review','revision'];
+const getYouTubeThumbnail=(url:string|null|undefined):string|null=>{if(!url)return null;try{const u=new URL(url);const host=u.hostname.toLowerCase().replace(/^www\\./,'');if(!['youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com'].includes(host))return null;const parts=u.pathname.split('/').filter(Boolean);const id=host==='youtu.be'?parts[0]:u.pathname==='/watch'?u.searchParams.get('v'):['embed','shorts','live'].includes(parts[0])?parts[1]:null;return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?'https://img.youtube.com/vi/'+id+'/hqdefault.jpg':null;}catch{return null;}};
 export default function EditArticle(){
  const{id}=useParams<{id:string}>();
  const router=useRouter();
@@ -18,6 +19,7 @@ export default function EditArticle(){
  const[content,setContent]=useState<any>(null);
  const[category,setCategory]=useState('');
  const[image,setImage]=useState('');
+ const autoThumbnailRef=useRef<string|null>(null);
  const[sourceUrl,setSourceUrl]=useState('');
  const[status,setStatus]=useState('draft');
  const[scheduledAt,setScheduledAt]=useState('');
@@ -56,6 +58,8 @@ export default function EditArticle(){
   return()=>{active=false};
  },[id,router]);
 
+ useEffect(()=>{const next=getYouTubeThumbnail(sourceUrl);const previous=autoThumbnailRef.current;if(next){setImage(current=>!current||current===previous?next:current);autoThumbnailRef.current=next;}else{if(previous)setImage(current=>current===previous?'':current);autoThumbnailRef.current=null;}},[sourceUrl]);
+
  async function save(){
   if(!supabase||forbidden||!title.trim())return;
   if(status==='scheduled'&&(!publishers.includes(role)||!scheduledAt||new Date(scheduledAt).getTime()<=Date.now())){setMsg('Pilih waktu publikasi di masa depan.');return}
@@ -85,7 +89,7 @@ export default function EditArticle(){
   <label>Ringkasan</label><textarea value={excerpt} onChange={e=>setExcerpt(e.target.value)} rows={3} style={field}/>
   <label>Kategori</label><select value={category} onChange={e=>setCategory(e.target.value)} style={field}><option value="">Pilih kategori</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
   <label>Tag berita</label><div style={tagBox}>{tags.length?tags.map(t=><label key={t.id} style={tagLabel}><input type="checkbox" checked={selectedTags.includes(t.id)} onChange={e=>setSelectedTags(v=>e.target.checked?[...v,t.id]:v.filter(x=>x!==t.id))}/>{t.name}</label>):<span className="muted">Belum ada tag.</span>}</div>
-  <label>URL gambar utama</label><input value={image} onChange={e=>setImage(e.target.value)} style={field}/>
+  <label>URL gambar utama</label><input value={image} onChange={e=>{autoThumbnailRef.current=null;setImage(e.target.value)}} style={field}/><p style={{fontSize:12,color:'#64748b',margin:'-12px 0 18px'}}>Jika gambar utama kosong dan tautan YouTube diisi, thumbnail YouTube akan terpasang otomatis sebagai gambar utama berita.</p>
   <label>Link embed YouTube (opsional)</label><input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://youtu.be/xxxxxxxxxxx atau https://www.youtube.com/watch?v=xxxxxxxxxxx" style={field}/><p style={{fontSize:12,color:"#64748b",margin:"-12px 0 18px"}}>Tempel tautan video YouTube agar pemutar video tampil langsung di halaman berita.</p>
   <label>Status</label><select value={status} onChange={e=>setStatus(e.target.value)} style={field}>{(role==='journalist'?journalistStatuses:allStatuses).map(s=><option key={s} value={s}>{s}</option>)}</select>
   <label>Isi berita</label>{status==='scheduled'&&publishers.includes(role)&&<><label>Waktu publikasi</label><input type='datetime-local' min={localInput(new Date(Date.now()+60000))} value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)} style={field}/></>}<ArticleEditor value={content} onChange={setContent}/>
