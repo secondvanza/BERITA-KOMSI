@@ -14,6 +14,47 @@ export default function AcceptInvitationPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const code = params.get('code');
+    const implicitType = hashParams.get('type');
+    const accessToken = hashParams.get('access_token');
+
+    // PKCE invitation links return a one-time code that must be exchanged
+    // before the invited user can set a password.
+    if (code) {
+      if (!supabase) {
+        setError('Konfigurasi autentikasi belum tersedia. Muat ulang halaman atau hubungi admin.');
+        return;
+      }
+      let alive = true;
+      supabase.auth.exchangeCodeForSession(code).then(({ data, error: exchangeError }) => {
+        if (!alive) return;
+        if (exchangeError || !data.session) {
+          setError('Verifikasi undangan gagal atau tautan sudah kedaluwarsa. Minta admin mengirim undangan baru.');
+          return;
+        }
+        setVerified(true);
+      });
+      return () => { alive = false; };
+    }
+
+    // Implicit-flow invitation links may return the session in the URL hash.
+    if (implicitType === 'invite' && accessToken) {
+      if (!supabase) {
+        setError('Konfigurasi autentikasi belum tersedia. Muat ulang halaman atau hubungi admin.');
+        return;
+      }
+      let alive = true;
+      const acceptSession = (session: { access_token: string } | null) => {
+        if (alive && session) setVerified(true);
+      };
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') acceptSession(session);
+      });
+      supabase.auth.getSession().then(({ data }) => acceptSession(data.session));
+      return () => { alive = false; subscription.unsubscribe(); };
+    }
+
     const hash = params.get('token_hash') || '';
     const type = params.get('type') || '';
     const rawUrl = params.get('confirmation_url');

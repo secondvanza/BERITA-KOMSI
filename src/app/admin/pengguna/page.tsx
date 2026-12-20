@@ -75,18 +75,15 @@ export default function Users(){
  async function changeActive(target:any,value:boolean){
   if(!supabase)return;
   if(target.id===actorId){setMsg('Anda tidak dapat menonaktifkan akun sendiri.');return}
-  if(target.role==='super_admin'&&!value){
-   const{count,error}=await supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','super_admin').eq('is_active',true);
-   if(error){setMsg('Tidak dapat memeriksa jumlah super admin aktif: '+error.message);return}
-   if((count??0)<=1){setMsg('Super admin aktif terakhir tidak boleh dinonaktifkan.');return}
-  }
   if(actorRole==='admin'&&['admin','super_admin'].includes(target.role)){
    setMsg('Admin tidak dapat mengubah status akun admin atau super admin.');return
   }
-  const{error}=await supabase.from('profiles').update({is_active:value}).eq('id',target.id);
-  if(!error)await logAdminActivity('user_status_changed','user',target.id,{is_active:value});
-  setMsg(error?.message||'Status akun diperbarui.');
-  if(!error)await load();
+  const{data,error}=await supabase.functions.invoke('admin-set-profile-status',{body:{target_user_id:target.id,is_active:value}});
+  if(error){setMsg(await functionErrorMessage(error));return}
+  if(data?.error){setMsg(data.error);return}
+  await logAdminActivity('user_status_changed','user',target.id,{is_active:value});
+  setMsg(data?.message||'Status akun diperbarui.');
+  await load();
  }
  const isSelf=(u:any)=>u.id===actorId;
  const protectedTarget=(u:any)=>actorRole==='admin'&&['admin','super_admin'].includes(u.role);

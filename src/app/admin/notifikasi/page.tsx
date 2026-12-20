@@ -55,7 +55,13 @@ export default function NotificationsPage(){
    if(error){setMessage('Notifikasi tidak dapat diperbarui: '+error.message);return}
    setItems(current=>current.map(row=>row.id===item.id?{...row,is_read:true}:row));
   }
-  router.push(item.href||'/admin/antrian');
+  const safeHref =
+   item.href === '/admin/antrian' || item.href === '/admin/notifikasi'
+    ? item.href
+    : /^\/admin\/berita\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/edit$/i.test(item.href)
+      ? item.href
+      : '/admin/antrian';
+  router.push(safeHref);
  }
  return <section>
   <div className="eyebrow">Pusat informasi redaksi</div>
