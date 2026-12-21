@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: target, error: targetError } = await admin
     .from("profiles")
-    .select("id,role")
+    .select("id,role,is_active")
     .eq("id", targetId)
     .maybeSingle();
   if (targetError || !target) return json({ error: "Pengguna tidak ditemukan." }, 404);
@@ -76,6 +76,14 @@ Deno.serve(async (req: Request) => {
   if (actor.role === "admin" &&
       (["admin", "super_admin"].includes(newRole) || ["admin", "super_admin"].includes(target.role))) {
     return json({ error: "Hanya super admin yang dapat mengelola peran admin dan super admin." }, 403);
+  }
+
+  if (target.role === "super_admin" && target.is_active && newRole !== "super_admin") {
+    const { count, error: countError } = await admin.from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "super_admin").eq("is_active", true);
+    if (countError) return json({ error: "Tidak dapat memeriksa jumlah super admin aktif." }, 500);
+    if ((count ?? 0) <= 1) return json({ error: "Super admin aktif terakhir tidak boleh diturunkan perannya." }, 409);
   }
 
   const { error: updateError } = await admin

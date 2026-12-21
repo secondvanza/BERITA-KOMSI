@@ -1,8 +1,9 @@
 'use client';
 import InviteStaffForm from '@/components/InviteStaffForm';
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 import {logAdminActivity} from '@/lib/admin-audit';
+import {Search,Users,UserCheck,UserX} from 'lucide-react';
 
 const roles=['journalist','editor','editor_in_chief','admin','super_admin'];
 async function functionErrorMessage(error:any){
@@ -15,11 +16,14 @@ async function functionErrorMessage(error:any){
  }
  return detail;
 }
-export default function Users(){
+export default function UserManagementPage(){
  const[rows,setRows]=useState<any[]>([]);
  const[msg,setMsg]=useState('');
  const[actorRole,setActorRole]=useState('');
  const[actorId,setActorId]=useState('');
+ const[query,setQuery]=useState('');
+ const[roleFilter,setRoleFilter]=useState('all');
+ const[statusFilter,setStatusFilter]=useState('all');
  async function load(){
   if(!supabase)return;
   const{data:{user}}=await supabase.auth.getUser();
@@ -32,7 +36,18 @@ export default function Users(){
   if(error)setMsg('Gagal memuat pengguna: '+error.message);
   else setRows(data||[]);
  }
- useEffect(()=>{load()},[]);
+ useEffect(()=>{void load()},[]);
+ const filtered=useMemo(()=>{
+  const needle=query.trim().toLowerCase();
+  return rows.filter(u=>{
+   const textMatch=!needle||[u.full_name,u.email,u.role].filter(Boolean).join(' ').toLowerCase().includes(needle);
+   const roleMatch=roleFilter==='all'||u.role===roleFilter;
+   const statusMatch=statusFilter==='all'||(statusFilter==='active'?u.is_active:!u.is_active);
+   return textMatch&&roleMatch&&statusMatch;
+  });
+ },[rows,query,roleFilter,statusFilter]);
+ const activeCount=rows.filter(u=>u.is_active).length;
+ const inactiveCount=rows.length-activeCount;
  async function changeRole(target:any,newRole:string){
   if(!supabase)return;
   if(target.id===actorId){setMsg('Peran akun sendiri tidak dapat diubah.');return}
@@ -60,37 +75,51 @@ export default function Users(){
  async function changeActive(target:any,value:boolean){
   if(!supabase)return;
   if(target.id===actorId){setMsg('Anda tidak dapat menonaktifkan akun sendiri.');return}
-  if(target.role==='super_admin'&&!value){
-   const{count,error}=await supabase.from('profiles').select('id',{count:'exact',head:true}).eq('role','super_admin').eq('is_active',true);
-   if(error){setMsg('Tidak dapat memeriksa jumlah super admin aktif: '+error.message);return}
-   if((count??0)<=1){setMsg('Super admin aktif terakhir tidak boleh dinonaktifkan.');return}
-  }
   if(actorRole==='admin'&&['admin','super_admin'].includes(target.role)){
    setMsg('Admin tidak dapat mengubah status akun admin atau super admin.');return
   }
-  const{error}=await supabase.from('profiles').update({is_active:value}).eq('id',target.id);
-  if(!error)await logAdminActivity('user_status_changed','user',target.id,{is_active:value});setMsg(error?.message||'Status akun diperbarui.');
-  if(!error)await load();
+  const{data,error}=await supabase.functions.invoke('admin-set-profile-status',{body:{target_user_id:target.id,is_active:value}});
+  if(error){setMsg(await functionErrorMessage(error));return}
+  if(data?.error){setMsg(data.error);return}
+  await logAdminActivity('user_status_changed','user',target.id,{is_active:value});
+  setMsg(data?.message||'Status akun diperbarui.');
+  await load();
  }
  const isSelf=(u:any)=>u.id===actorId;
  const protectedTarget=(u:any)=>actorRole==='admin'&&['admin','super_admin'].includes(u.role);
  return <>
   <div className="eyebrow">Tim redaksi</div><h1>Manajemen Pengguna</h1>
   <p className="muted">Undang anggota melalui email dan atur peran tim redaksi.</p>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:16}}>
+   <div style={stat}><span><Users size={16}/> Total pengguna</span><strong>{rows.length}</strong></div>
+   <div style={stat}><span><UserCheck size={16}/> Akun aktif</span><strong>{activeCount}</strong></div>
+   <div style={stat}><span><UserX size={16}/> Akun nonaktif</span><strong>{inactiveCount}</strong></div>
+  </div>
   <InviteStaffForm onDone={load}/>
   {msg&&<p role="status">{msg}</p>}
+  <section style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',padding:'12px 0'}}>
+   <label style={searchBox}><Search size={16}/><input aria-label="Cari pengguna" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nama atau email…" style={{border:0,outline:0,width:'100%'}}/></label>
+   <select aria-label="Filter peran" value={roleFilter} onChange={e=>setRoleFilter(e.target.value)} style={filterStyle}><option value="all">Semua peran</option>{roles.map(r=><option key={r} value={r}>{r.replaceAll('_',' ')}</option>)}</select>
+   <select aria-label="Filter status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} style={filterStyle}><option value="all">Semua status</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select>
+   <span className="muted" style={{fontSize:12}}>{filtered.length} dari {rows.length} pengguna</span>
+  </section>
   <div style={{...panel,overflowX:'auto'}}>
    <table style={{width:'100%',borderCollapse:'collapse',textAlign:'left'}}>
     <thead><tr>{['Nama / Email','Peran','Status','Aksi'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
-    <tbody>{rows.map(u=><tr key={u.id}>
+    <tbody>{filtered.map(u=><tr key={u.id}>
      <td style={cell}><b>{u.full_name||'Tanpa nama'}</b><div className="muted">{u.email}</div></td>
-     <td style={cell}><select disabled={isSelf(u)||protectedTarget(u)} value={u.role} onChange={e=>changeRole(u,e.target.value)}>{roles.filter(r=>actorRole==='super_admin'||!['admin','super_admin'].includes(r)).map(r=><option key={r} value={r}>{r}</option>)}</select></td>
+     <td style={cell}><select disabled={isSelf(u)||protectedTarget(u)} value={u.role} onChange={e=>void changeRole(u,e.target.value)}>{roles.filter(r=>actorRole==='super_admin'||!['admin','super_admin'].includes(r)).map(r=><option key={r} value={r}>{r.replaceAll('_',' ')}</option>)}</select></td>
      <td style={cell}>{u.is_active?'Aktif':'Nonaktif'}</td>
-     <td style={cell}><button disabled={isSelf(u)||protectedTarget(u)} onClick={()=>changeActive(u,!u.is_active)}>{u.is_active?'Nonaktifkan':'Aktifkan'}</button>{actorRole==='super_admin'&&<button disabled={isSelf(u)} onClick={()=>deleteUser(u)} style={{marginLeft:8,background:'#fff',color:'#b42318',border:'1px solid #b42318',borderRadius:5,padding:'6px 9px'}}>Hapus</button>}</td>
-    </tr>)}</tbody>
+     <td style={cell}><button disabled={isSelf(u)||protectedTarget(u)} onClick={()=>void changeActive(u,!u.is_active)}>{u.is_active?'Nonaktifkan':'Aktifkan'}</button>{actorRole==='super_admin'&&<button disabled={isSelf(u)} onClick={()=>void deleteUser(u)} style={{marginLeft:8,background:'#fff',color:'#b42318',border:'1px solid #b42318',borderRadius:5,padding:'6px 9px'}}>Hapus</button>}</td>
+    </tr>)}
+     {!filtered.length&&<tr><td colSpan={4} style={{...cell,textAlign:'center',color:'#64748b'}}>Tidak ada pengguna yang cocok dengan filter.</td></tr>}
+    </tbody>
    </table>
   </div>
  </>;
 }
 const panel:React.CSSProperties={background:'white',border:'1px solid #eee',borderRadius:10};
 const cell:React.CSSProperties={padding:12,borderBottom:'1px solid #eee'};
+const stat:React.CSSProperties={background:'white',border:'1px solid #eee',borderRadius:10,padding:13,display:'grid',gap:8};
+const searchBox:React.CSSProperties={display:'flex',alignItems:'center',gap:8,background:'white',border:'1px solid #ddd',padding:10,borderRadius:8,width:340,maxWidth:'100%'};
+const filterStyle:React.CSSProperties={padding:10,border:'1px solid #ddd',borderRadius:8,background:'white'};
