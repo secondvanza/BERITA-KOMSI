@@ -19,12 +19,12 @@ function canAccessAdminPath(role:string,path:string){
 export default function AdminShell({children}:{children:React.ReactNode}){
  const path=usePathname();const router=useRouter();const isPublic=publicPaths.includes(path);
  const[checking,setChecking]=useState(!isPublic);const[name,setName]=useState('Redaksi KOMSI');const[role,setRole]=useState('');const[mobileOpen,setMobileOpen]=useState(false);
- useEffect(()=>{if(isPublic){setChecking(false);return}let alive=true;setChecking(true);
-  const verify=async()=>{if(!supabase){router.replace('/admin/login');return}const{data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user){router.replace('/admin/login');return}
-   const{data:profile,error}=await supabase.from('profiles').select('full_name,role,is_active').eq('id',user.id).maybeSingle();if(!alive)return;
-   if(error||!profile||!profile.is_active||!['super_admin','admin','editor','editor_in_chief','journalist'].includes(profile.role||'')){await supabase.auth.signOut();router.replace('/admin/login');return}
+ useEffect(()=>{if(isPublic){setChecking(false);return}const client=supabase;if(!client){router.replace('/admin/login');return}let alive=true;setChecking(true);
+  const verify=async()=>{const{data:{user},error:userError}=await client.auth.getUser();if(userError||!user){router.replace('/admin/login');return}
+   const{data:profile,error}=await client.from('profiles').select('full_name,role,is_active').eq('id',user.id).maybeSingle();if(!alive)return;
+   if(error||!profile||!profile.is_active||!['super_admin','admin','editor','editor_in_chief','journalist'].includes(profile.role||'')){await client.auth.signOut();router.replace('/admin/login');return}
    setName(profile.full_name||user.email||'Redaksi KOMSI');setRole(profile.role||'');setChecking(false)};
-  verify();const{data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+  verify();const{data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
    if(event==='SIGNED_OUT'||!session){router.replace('/admin/login');return}
    if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event))void verify();
   });
