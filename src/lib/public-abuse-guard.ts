@@ -17,7 +17,7 @@ export async function allowPublicSubmission(
   windowMs: number,
   admin: SupabaseClient,
 ): Promise<{ allowed: boolean; available: boolean }> {
-  const address = req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
+  const address = req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || 'unknown';
   const ip = address.split(',')[0].trim().slice(0, 80) || 'unknown';
   const ipHash = createHash('sha256').update(ip).digest('hex');
   const { data, error } = await admin.rpc('consume_public_submission_limit', {
