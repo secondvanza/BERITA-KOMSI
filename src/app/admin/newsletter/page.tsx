@@ -10,7 +10,7 @@ const panel:React.CSSProperties={background:'#fff',border:'1px solid #e8e8e8',bo
 const field:React.CSSProperties={border:'1px solid #ddd',borderRadius:8,padding:'10px 12px',minWidth:0};
 const action:React.CSSProperties={display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,border:'1px solid #ddd',borderRadius:8,padding:'9px 12px',background:'#fff',cursor:'pointer'};
 
-function csvCell(value:string){const safe=/^[=+\\-@\\t\\r]/.test(value)?"'"+value:value;return '"'+safe.replace(/"/g,'""')+'"'}
+function csvCell(value:string){const safe=/^[=+\-@\t\r]/.test(value)?"'"+value:value;return '"'+safe.replace(/"/g,'""')+'"'} 
 
 export default function Newsletter(){
  const[rows,setRows]=useState<Subscriber[]>([]);
@@ -59,7 +59,7 @@ export default function Newsletter(){
    from+=500;
   }
   const lines=[['Email','Tanggal berlangganan'].map(csvCell).join(','),...all.map(row=>[row.email,new Date(row.created_at).toISOString()].map(csvCell).join(','))];
-  const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='newsletter-komsi-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);
   setMessage(all.length+' alamat email berhasil diekspor.');setExporting(false);
  }
