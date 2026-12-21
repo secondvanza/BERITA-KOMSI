@@ -5,6 +5,15 @@ import {useParams,useRouter} from 'next/navigation';
 import ArticleEditor from '@/components/ArticleEditor';
 import {supabase} from '@/lib/supabase';
 
+
+function contentText(value:any):string{if(!value)return '';if(typeof value==='string')return value;if(Array.isArray(value))return value.map(contentText).join(' ');if(typeof value==='object')return [value.text,contentText(value.content),contentText(value.children)].filter(Boolean).join(' ');return ''}
+function reviewIssues(data:{title:string;excerpt:string;content:any;category:string}){const body=contentText(data.content).replace(/\\s+/g,' ').trim();return [
+ {label:'Judul berita minimal 20 karakter',ok:data.title.trim().length>=20},
+ {label:'Ringkasan minimal 60 karakter',ok:data.excerpt.trim().length>=60},
+ {label:'Kategori sudah dipilih',ok:!!data.category},
+ {label:'Isi berita minimal 100 karakter',ok:body.length>=100}
+ ]}
+
 const allStatuses=['draft','in_review','revision','ready_to_publish','scheduled','published','archived'];
 const localDate=(value:string|null)=>{if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 const localInput=(date:Date)=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -95,6 +104,7 @@ export default function EditArticle(){
 
  async function save(){
   if(!supabase||forbidden||!title.trim())return;
+  if(status==='in_review'){const issues=reviewIssues({title,excerpt,content,category}).filter(x=>!x.ok);if(issues.length){setMsg('Naskah belum siap dikirim untuk review: '+issues.map(x=>x.label).join('; ')+'. Lengkapi bagian tersebut terlebih dahulu.');return}}
   if(status==='scheduled'&&(!publishers.includes(role)||!scheduledAt||new Date(scheduledAt).getTime()<=Date.now())){setMsg('Pilih waktu publikasi di masa depan.');return}
   setSaving(true);setMsg('');
   while(autoBusy.current)await new Promise(r=>window.setTimeout(r,100));
@@ -129,6 +139,9 @@ export default function EditArticle(){
   <label>Status</label><select value={status} onChange={e=>setStatus(e.target.value)} style={field}>{(role==='journalist'?journalistStatuses:allStatuses).map(s=><option key={s} value={s}>{({draft:'Draft',in_review:'Menunggu Review',revision:'Revisi',ready_to_publish:'Siap Terbit',scheduled:'Terjadwal',published:'Terbit',archived:'Arsip'} as Record<string,string>)[s]||s}</option>)}</select>
   <label>Isi berita</label>{status==='scheduled'&&publishers.includes(role)&&<><label>Waktu publikasi</label><input type='datetime-local' min={localInput(new Date(Date.now()+60000))} value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)} style={field}/></>}<ArticleEditor value={content} onChange={setContent}/>
   {msg&&<p role="status">{msg}</p>}
+
+  <section aria-label="Pemeriksaan sebelum review" style={{border:'1px solid #e5e5e5',borderRadius:9,padding:14,marginTop:18,background:'#fff'}}><strong>Pemeriksaan sebelum dikirim ke editor</strong><p className="muted" style={{fontSize:12,margin:'5px 0 10px'}}>Semua persyaratan wajib harus terpenuhi sebelum naskah dikirim untuk review.</p>{reviewIssues({title,excerpt,content,category}).map(item=><div key={item.label} style={{fontSize:13,padding:'4px 0',color:item.ok?'#287344':'#a15c00'}}>{item.ok?'✓':'○'} {item.label}</div>)}<div style={{fontSize:12,color:'#64748b',marginTop:8}}>Saran: tambahkan gambar utama dan periksa kembali ejaan sebelum mengirim.</div></section>
+
   <button disabled={saving||!title.trim()} onClick={save} style={primary}>{saving?'Menyimpan…':'Simpan perubahan'}</button>
  </>;
 }
