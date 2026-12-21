@@ -6,7 +6,7 @@ import {Download,RefreshCw,FileSpreadsheet,CalendarRange} from 'lucide-react';
 type Article={id:string;title:string|null;status:string;author_id:string|null;created_at:string;published_at:string|null};
 type Profile={id:string;full_name:string|null};
 const labels:Record<string,string>={draft:'Draft',in_review:'Menunggu review',revision:'Revisi',ready_to_publish:'Siap terbit',scheduled:'Terjadwal',published:'Terbit',archived:'Arsip'};
-const csvCell=(v:unknown)=>{let value=String(v??'');if(/^[=+\\-@\\t\\r]/.test(value))value="'"+value;return '"'+value.replace(/"/g,'""')+'"'};
+const csvCell=(v:unknown)=>{let value=String(v??'');const first=value[0];if(first==='='||first==='+'||first==='-'||first==='@'||first==='\t'||first==='\r')value="'"+value;return '"'+value.replace(/"/g,'""')+'"'};
 export default function EditorialReportsPage(){
  const[articles,setArticles]=useState<Article[]>([]);const[profiles,setProfiles]=useState<Profile[]>([]);const[month,setMonth]=useState(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});const[loading,setLoading]=useState(true);const[msg,setMsg]=useState('');
  async function load(){
