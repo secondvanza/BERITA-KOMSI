@@ -16,12 +16,9 @@ export async function POST(req: Request) {
   if (!Number.isFinite(startedAt) || Date.now() - startedAt < 2500 || Date.now() - startedAt > 86400000) {
     return NextResponse.json({ error: 'Silakan coba kembali.' }, { status: 400 });
   }
-  if (!allowPublicSubmission(req, 'newsletter', 5, 10 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
-  }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!email || email.length > 254 || !emailPattern.test(email)) {
     return NextResponse.json({ error: 'Alamat email tidak valid.' }, { status: 400 });
   }
@@ -29,6 +26,11 @@ export async function POST(req: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return NextResponse.json({ error: 'Layanan belum dikonfigurasi.' }, { status: 503 });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  const rateLimit = await allowPublicSubmission(req, 'newsletter', 5, 10 * 60 * 1000, admin, serviceKey);
+  if (!rateLimit.available) return NextResponse.json({ error: 'Layanan perlindungan formulir sedang tidak tersedia.' }, { status: 503 });
+  if (!rateLimit.allowed) return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
+
   const { error } = await admin.from('newsletter_subscribers').insert({ email, is_active: true });
   if (error && error.code !== '23505') {
     return NextResponse.json({ error: 'Pendaftaran belum dapat diproses.' }, { status: 500 });

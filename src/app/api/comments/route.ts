@@ -19,9 +19,6 @@ export async function POST(req: Request) {
   if (!Number.isFinite(startedAt) || Date.now() - startedAt < 2500 || Date.now() - startedAt > 86400000) {
     return NextResponse.json({ error: 'Silakan tunggu sebentar sebelum mengirim komentar.' }, { status: 400 });
   }
-  if (!allowPublicSubmission(req, 'comments', 5, 10 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
-  }
 
   const articleId = typeof body.article_id === 'string' ? body.article_id : '';
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -38,6 +35,10 @@ export async function POST(req: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return NextResponse.json({ error: 'Layanan komentar belum tersedia.' }, { status: 503 });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  const rateLimit = await allowPublicSubmission(req, 'comments', 5, 10 * 60 * 1000, admin, serviceKey);
+  if (!rateLimit.available) return NextResponse.json({ error: 'Layanan perlindungan formulir sedang tidak tersedia.' }, { status: 503 });
+  if (!rateLimit.allowed) return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
 
   const { data: article, error: articleError } = await admin.from('articles')
     .select('id').eq('id', articleId).eq('status', 'published')
