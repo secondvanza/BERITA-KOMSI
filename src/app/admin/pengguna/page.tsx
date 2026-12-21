@@ -3,7 +3,7 @@ import InviteStaffForm from '@/components/InviteStaffForm';
 import {useEffect,useMemo,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 import {logAdminActivity} from '@/lib/admin-audit';
-import {Search,Users,UserCheck,UserX} from 'lucide-react';
+import {Search,Users as UsersIcon,UserCheck,UserX} from 'lucide-react';
 
 const roles=['journalist','editor','editor_in_chief','admin','super_admin'];
 async function functionErrorMessage(error:any){
@@ -91,7 +91,7 @@ export default function Users(){
   <div className="eyebrow">Tim redaksi</div><h1>Manajemen Pengguna</h1>
   <p className="muted">Undang anggota melalui email dan atur peran tim redaksi.</p>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginBottom:16}}>
-   <div style={stat}><span><Users size={16}/> Total pengguna</span><strong>{rows.length}</strong></div>
+   <div style={stat}><span><UsersIcon size={16}/> Total pengguna</span><strong>{rows.length}</strong></div>
    <div style={stat}><span><UserCheck size={16}/> Akun aktif</span><strong>{activeCount}</strong></div>
    <div style={stat}><span><UserX size={16}/> Akun nonaktif</span><strong>{inactiveCount}</strong></div>
   </div>
