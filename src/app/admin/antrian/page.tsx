@@ -83,5 +83,5 @@ export default function EditorialQueue(){
    </div>
   </div>
  </div>}
- </div></>;
+ </>;
 }
