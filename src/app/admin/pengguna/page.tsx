@@ -16,7 +16,7 @@ async function functionErrorMessage(error:any){
  }
  return detail;
 }
-export default function Users(){
+export default function UserManagementPage(){
  const[rows,setRows]=useState<any[]>([]);
  const[msg,setMsg]=useState('');
  const[actorRole,setActorRole]=useState('');
