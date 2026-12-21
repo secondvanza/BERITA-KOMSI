@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export function isSameOrigin(req: Request): boolean {
@@ -8,18 +8,19 @@ export function isSameOrigin(req: Request): boolean {
   catch { return false; }
 }
 
-// Hash the platform-provided client address so raw IP addresses are not stored.
-// Do not trust a client-supplied X-Forwarded-For value as a fallback.
+// Use Vercel's forwarded address and HMAC it with a server-only secret.
+// For X-Forwarded-For, use the rightmost hop supplied by the platform proxy.
 export async function allowPublicSubmission(
   req: Request,
   scope: 'comments' | 'newsletter',
   limit: number,
   windowMs: number,
   admin: SupabaseClient,
+  hashSecret: string,
 ): Promise<{ allowed: boolean; available: boolean }> {
   const address = req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || 'unknown';
-  const ip = address.split(',')[0].trim().slice(0, 80) || 'unknown';
-  const ipHash = createHash('sha256').update(ip).digest('hex');
+  const ip = address.split(',').at(-1)?.trim().slice(0, 80) || 'unknown';
+  const ipHash = createHmac('sha256', hashSecret).update(ip).digest('hex');
   const { data, error } = await admin.rpc('consume_public_submission_limit', {
     p_scope: scope,
     p_ip_hash: ipHash,
