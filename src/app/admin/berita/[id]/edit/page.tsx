@@ -32,6 +32,7 @@ export default function EditArticle(){
  const[loading,setLoading]=useState(true);
  const[saving,setSaving]=useState(false);
  const[autoMessage,setAutoMessage]=useState('Perubahan otomatis tersimpan setelah jeda mengetik.');
+ const[revisionNotes,setRevisionNotes]=useState<any[]>([]);
  const[hydrated,setHydrated]=useState(false);
  const autoBusy=useRef(false);
 
@@ -41,12 +42,13 @@ export default function EditArticle(){
    if(!supabase){setMsg('Koneksi database tidak tersedia.');setLoading(false);return}
    const{data:{user}}=await supabase.auth.getUser();
    if(!user){router.replace('/admin/login');return}
-   const[{data:a,error:articleError},{data:c},{data:profile},{data:tagRows},{data:articleTagRows}]=await Promise.all([
+   const[{data:a,error:articleError},{data:c},{data:profile},{data:tagRows},{data:articleTagRows},{data:revisionRows}]=await Promise.all([
     supabase.from('articles').select('*').eq('id',id).maybeSingle(),
     supabase.from('categories').select('id,name').order('sort_order'),
     supabase.from('profiles').select('role').eq('id',user.id).maybeSingle(),
     supabase.from('tags').select('id,name').order('name'),
-    supabase.from('article_tags').select('tag_id').eq('article_id',id)
+    supabase.from('article_tags').select('tag_id').eq('article_id',id),
+    supabase.from('revisions').select('id,note,created_at,editor_id,profiles(full_name)').eq('article_id',id).not('note','is',null).order('created_at',{ascending:false}).limit(10)
    ]);
    if(!active)return;
    setRole(profile?.role||'');
@@ -55,7 +57,7 @@ export default function EditArticle(){
    if(profile?.role==='journalist'&&a.author_id!==user.id){setForbidden(true);setMsg('Anda hanya dapat menyunting berita milik sendiri.');setLoading(false);return}
    setTitle(a.title||'');setExcerpt(a.excerpt||'');setContent(a.content);
    setCategory(a.category_id||'');setImage(a.featured_image||'');setSourceUrl(a.source_url||'');setStatus(a.status||'draft');setScheduledAt(localDate(a.scheduled_at));setPublishedAt(a.published_at||null);
-   setCategories(c||[]);setTags(tagRows||[]);setSelectedTags((articleTagRows||[]).map((x:any)=>x.tag_id));
+   setCategories(c||[]);setTags(tagRows||[]);setSelectedTags((articleTagRows||[]).map((x:any)=>x.tag_id));setRevisionNotes(revisionRows||[]);
    setLoading(false);setHydrated(true);
   })();
   return()=>{active=false};
@@ -126,6 +128,14 @@ export default function EditArticle(){
   <label>URL gambar utama</label><input value={image} onChange={e=>{autoThumbnailRef.current=null;setImage(e.target.value)}} style={field}/><p style={{fontSize:12,color:'#64748b',margin:'-12px 0 18px'}}>Jika gambar utama kosong dan tautan YouTube diisi, thumbnail YouTube akan terpasang otomatis sebagai gambar utama berita.</p>
   <label>Link embed YouTube (opsional)</label><input type="url" value={sourceUrl} onChange={e=>setSourceUrl(e.target.value)} placeholder="https://youtu.be/xxxxxxxxxxx atau https://www.youtube.com/watch?v=xxxxxxxxxxx" style={field}/><p style={{fontSize:12,color:"#64748b",margin:"-12px 0 18px"}}>Tempel tautan video YouTube agar pemutar video tampil langsung di halaman berita.</p>
   <p aria-live="polite" style={{fontSize:13,color:'#64748b',margin:'4px 0 14px'}}>◉ {autoMessage}</p>
+  {revisionNotes.length>0&&<section style={{margin:'14px 0 22px',padding:15,border:'1px solid #fed7aa',borderRadius:9,background:'#fffaf5'}}>
+   <h2 style={{fontSize:17,margin:'0 0 10px'}}>Catatan dari editor</h2>
+   <p style={{fontSize:12,color:'#7c5a37',margin:'0 0 12px'}}>Periksa arahan berikut sebelum mengirim ulang naskah untuk ditinjau.</p>
+   {revisionNotes.map(note=><article key={note.id} style={{padding:'10px 0',borderTop:'1px solid #f3dfc9'}}>
+    <p style={{whiteSpace:'pre-wrap',margin:'0 0 6px',lineHeight:1.55}}>{note.note}</p>
+    <small style={{color:'#876b52'}}>{Array.isArray(note.profiles)?note.profiles[0]?.full_name||'Editor':note.profiles?.full_name||'Editor'} · {new Date(note.created_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</small>
+   </article>)}
+  </section>}
   <label>Status</label><select value={status} onChange={e=>setStatus(e.target.value)} style={field}>{(role==='journalist'?journalistStatuses:allStatuses).map(s=><option key={s} value={s}>{({draft:'Draft',in_review:'Menunggu Review',revision:'Revisi',ready_to_publish:'Siap Terbit',scheduled:'Terjadwal',published:'Terbit',archived:'Arsip'} as Record<string,string>)[s]||s}</option>)}</select>
   <label>Isi berita</label>{status==='scheduled'&&publishers.includes(role)&&<><label>Waktu publikasi</label><input type='datetime-local' min={localInput(new Date(Date.now()+60000))} value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)} style={field}/></>}<ArticleEditor value={content} onChange={setContent}/>
   {msg&&<p role="status">{msg}</p>}
