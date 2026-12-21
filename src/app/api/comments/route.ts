@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { allowPublicSubmission, isSameOrigin, readJsonWithinLimit, validHoneypot } from '@/lib/public-abuse-guard';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return NextResponse.json({ error: 'Permintaan tidak diizinkan.' }, { status: 403 });
@@ -18,9 +18,6 @@ export async function POST(req: Request) {
   const startedAt = Number(body.started_at);
   if (!Number.isFinite(startedAt) || Date.now() - startedAt < 2500 || Date.now() - startedAt > 86400000) {
     return NextResponse.json({ error: 'Silakan tunggu sebentar sebelum mengirim komentar.' }, { status: 400 });
-  }
-  if (!allowPublicSubmission(req, 'comments', 5, 10 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
   }
 
   const articleId = typeof body.article_id === 'string' ? body.article_id : '';
@@ -38,6 +35,10 @@ export async function POST(req: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return NextResponse.json({ error: 'Layanan komentar belum tersedia.' }, { status: 503 });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  const rateLimit = await allowPublicSubmission(req, 'comments', 5, 10 * 60 * 1000, admin);
+  if (!rateLimit.available) return NextResponse.json({ error: 'Layanan perlindungan formulir sedang tidak tersedia.' }, { status: 503 });
+  if (!rateLimit.allowed) return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
 
   const { data: article, error: articleError } = await admin.from('articles')
     .select('id').eq('id', articleId).eq('status', 'published')
