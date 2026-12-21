@@ -25,7 +25,7 @@ set search_path = ''
 as $$
 declare
   current_count integer;
-  current_time timestamptz := pg_catalog.clock_timestamp();
+  v_now timestamptz := pg_catalog.clock_timestamp();
 begin
   if p_scope is null or p_scope not in ('comments', 'newsletter')
     or p_ip_hash is null or p_ip_hash !~ '^[0-9a-f]{64}$'
@@ -37,23 +37,23 @@ begin
 
   insert into private.public_submission_rate_limits as limits
     (scope, ip_hash, request_count, window_started_at)
-  values (p_scope, p_ip_hash, 1, current_time)
+  values (p_scope, p_ip_hash, 1, v_now)
   on conflict (scope, ip_hash) do update
     set request_count = case
-      when limits.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= current_time
+      when limits.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= v_now
         then 1
       else limits.request_count + 1
     end,
     window_started_at = case
-      when limits.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= current_time
-        then current_time
+      when limits.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= v_now
+        then v_now
       else limits.window_started_at
     end
   returning request_count into current_count;
 
   -- Opportunistic cleanup bounds storage without requiring a paid scheduler.
   delete from private.public_submission_rate_limits
-  where window_started_at < current_time - interval '1 day';
+  where window_started_at < v_now - interval '1 day';
 
   return current_count <= p_limit;
 end;
