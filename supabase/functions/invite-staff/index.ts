@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
     // menghapus token konfirmasi yang baru dibuat dan membuat tautan langsung invalid.
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { full_name: fullName },
-      redirectTo: `${appUrl}/admin/login?invitation=accepted`,
+      redirectTo: `${appUrl}/admin/accept-invitation`,
     });
     if (error) return new Response(JSON.stringify({ error: error.message }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
 

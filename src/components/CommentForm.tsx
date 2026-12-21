@@ -1,29 +1,40 @@
 'use client';
 import {useState} from 'react';
-import {supabase} from '@/lib/supabase';
+
 export default function CommentForm({articleId}:{articleId:string}){
  const[name,setName]=useState('');
  const[email,setEmail]=useState('');
  const[body,setBody]=useState('');
+ const[website,setWebsite]=useState('');
+ const[startedAt]=useState(()=>Date.now());
  const[msg,setMsg]=useState('');
  const[busy,setBusy]=useState(false);
+
  async function submit(e:React.FormEvent){
   e.preventDefault();
   if(busy)return;
-  if(!supabase){setMsg('Layanan komentar belum tersedia.');return}
   const cleanName=name.trim(),cleanBody=body.trim(),cleanEmail=email.trim();
-  if(!cleanName||cleanBody.length<3||cleanBody.length>1500){setMsg('Nama dan komentar wajib diisi. Komentar maksimal 1.500 karakter.');return}
+  if(!cleanName||cleanName.length>100||cleanBody.length<3||cleanBody.length>1500){
+   setMsg('Nama wajib diisi dan komentar harus terdiri dari 3–1.500 karakter.');return;
+  }
   setBusy(true);setMsg('');
   try{
-   const{error}=await supabase.from('comments').insert({article_id:articleId,name:cleanName,email:cleanEmail||null,body:cleanBody,status:'pending'});
-   if(error){setMsg('Komentar belum dapat dikirim. Silakan coba lagi.');return}
-   setName('');setEmail('');setBody('');setMsg('Terima kasih. Komentar menunggu moderasi redaksi.');
-  }catch{
-   setMsg('Koneksi gagal. Periksa internet lalu coba kembali.');
-  }finally{setBusy(false)}
+   const response=await fetch('/api/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    article_id:articleId,name:cleanName,email:cleanEmail,body:cleanBody,website,started_at:startedAt
+   })});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok){setMsg(data.error||'Komentar belum dapat dikirim. Silakan coba lagi.');return}
+   setName('');setEmail('');setBody('');setWebsite('');
+   setMsg('Terima kasih. Komentar menunggu moderasi redaksi.');
+  }catch{setMsg('Koneksi gagal. Periksa internet lalu coba kembali.')}
+  finally{setBusy(false)}
  }
  return <form onSubmit={submit} style={{background:'white',border:'1px solid #eee',padding:20,borderRadius:10,marginTop:35}}>
   <h3>Tinggalkan komentar</h3>
+  <label style={{position:'absolute',left:'-10000px',width:1,height:1,overflow:'hidden'}} aria-hidden="true">
+   Jangan isi kolom ini
+   <input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/>
+  </label>
   <input required maxLength={100} placeholder="Nama" value={name} onChange={e=>setName(e.target.value)} style={field}/>
   <input type="email" maxLength={254} placeholder="Email (opsional)" value={email} onChange={e=>setEmail(e.target.value)} style={field}/>
   <textarea required minLength={3} maxLength={1500} placeholder="Tulis komentar…" value={body} onChange={e=>setBody(e.target.value)} rows={4} style={field}/>

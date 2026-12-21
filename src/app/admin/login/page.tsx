@@ -20,16 +20,24 @@ export default function Login(){
   // Some Supabase recovery templates or older Site URL settings send the
   // verified recovery callback to /admin/login. Recover it here as a safe
   // compatibility fallback instead of silently showing the login form.
-  const recoveryHash=hash.get('type')==='recovery' && !!hash.get('access_token');
-  const recoveryQuery=params.get('type')==='recovery';
+  const authType=params.get('type') || hash.get('type') || '';
   const tokenHash=params.get('token_hash');
   const confirmationUrl=params.get('confirmation_url');
-  if(tokenHash || confirmationUrl || params.get('code')){
-   const target=new URL('/admin/accept-password-reset',window.location.origin);
-   params.forEach((value,key)=>target.searchParams.set(key,value));
-   window.location.replace(target.toString());
-   return;
+  const code=params.get('code');
+  if(tokenHash || confirmationUrl || code){
+   const targetPath=authType==='invite'
+    ? '/admin/accept-invitation'
+    : authType==='recovery'
+     ? '/admin/accept-password-reset'
+     : '';
+   if(targetPath){
+    const target=new URL(targetPath,window.location.origin);
+    params.forEach((value,key)=>target.searchParams.set(key,value));
+    window.location.replace(target.toString());
+    return;
+   }
   }
+  const recoveryHash=hash.get('type')==='recovery' && !!hash.get('access_token');
   if(recoveryHash){
    window.location.replace('/admin/reset-password?verified=1'+window.location.hash);
   }
