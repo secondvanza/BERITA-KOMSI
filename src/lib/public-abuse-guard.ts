@@ -8,8 +8,7 @@ export function isSameOrigin(req: Request): boolean {
   catch { return false; }
 }
 
-// Use Vercel's forwarded address and HMAC it with a server-only secret.
-// For X-Forwarded-For, use the rightmost hop supplied by the platform proxy.
+// Use only platform-provided address headers, never a client-supplied X-Forwarded-For fallback.
 export async function allowPublicSubmission(
   req: Request,
   scope: 'comments' | 'newsletter',
@@ -18,7 +17,7 @@ export async function allowPublicSubmission(
   admin: SupabaseClient,
   hashSecret: string,
 ): Promise<{ allowed: boolean; available: boolean }> {
-  const address = req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || 'unknown';
+  const address = req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
   const ip = address.split(',').at(-1)?.trim().slice(0, 80) || 'unknown';
   const ipHash = createHmac('sha256', hashSecret).update(ip).digest('hex');
   const { data, error } = await admin.rpc('consume_public_submission_limit', {
