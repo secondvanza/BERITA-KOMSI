@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   }
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!email || email.length > 254 || !emailPattern.test(email)) {
     return NextResponse.json({ error: 'Alamat email tidak valid.' }, { status: 400 });
   }
