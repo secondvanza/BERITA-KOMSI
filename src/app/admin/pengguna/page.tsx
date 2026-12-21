@@ -103,18 +103,32 @@ export default function UserManagementPage(){
    <select aria-label="Filter status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} style={filterStyle}><option value="all">Semua status</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select>
    <span className="muted" style={{fontSize:12}}>{filtered.length} dari {rows.length} pengguna</span>
   </section>
-  <div style={{...panel,overflowX:'auto'}}>
-   <table style={{width:'100%',borderCollapse:'collapse',textAlign:'left'}}>
+  <div className="user-management-table" style={{...panel,overflowX:'auto'}}>
+   <table style={{width:'100%',borderCollapse:'collapse',textAlign:'left',minWidth:720}}>
     <thead><tr>{['Nama / Email','Peran','Status','Aksi'].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
     <tbody>{filtered.map(u=><tr key={u.id}>
      <td style={cell}><b>{u.full_name||'Tanpa nama'}</b><div className="muted">{u.email}</div></td>
-     <td style={cell}><select disabled={isSelf(u)||protectedTarget(u)} value={u.role} onChange={e=>void changeRole(u,e.target.value)}>{roles.filter(r=>actorRole==='super_admin'||!['admin','super_admin'].includes(r)).map(r=><option key={r} value={r}>{r.replaceAll('_',' ')}</option>)}</select></td>
+     <td style={cell}><select aria-label={`Peran ${u.full_name||u.email||'pengguna'}`} disabled={isSelf(u)||protectedTarget(u)} value={u.role} onChange={e=>void changeRole(u,e.target.value)}>{roles.filter(r=>actorRole==='super_admin'||!['admin','super_admin'].includes(r)).map(r=><option key={r} value={r}>{r.replaceAll('_',' ')}</option>)}</select></td>
      <td style={cell}>{u.is_active?'Aktif':'Nonaktif'}</td>
      <td style={cell}><button disabled={isSelf(u)||protectedTarget(u)} onClick={()=>void changeActive(u,!u.is_active)}>{u.is_active?'Nonaktifkan':'Aktifkan'}</button>{actorRole==='super_admin'&&<button disabled={isSelf(u)} onClick={()=>void deleteUser(u)} style={{marginLeft:8,background:'#fff',color:'#b42318',border:'1px solid #b42318',borderRadius:5,padding:'6px 9px'}}>Hapus</button>}</td>
     </tr>)}
      {!filtered.length&&<tr><td colSpan={4} style={{...cell,textAlign:'center',color:'#64748b'}}>Tidak ada pengguna yang cocok dengan filter.</td></tr>}
     </tbody>
    </table>
+  </div>
+  <div className="user-management-cards">
+   {!filtered.length&&<p className="muted">Tidak ada pengguna yang cocok dengan filter.</p>}
+   {filtered.map(u=><article className="user-management-card" key={u.id}>
+    <div className="user-management-identity"><strong>{u.full_name||'Tanpa nama'}</strong><span>{u.email||'Email tidak tersedia'}</span></div>
+    <label>Peran
+     <select aria-label={`Peran ${u.full_name||u.email||'pengguna'}`} disabled={isSelf(u)||protectedTarget(u)} value={u.role} onChange={e=>void changeRole(u,e.target.value)}>{roles.filter(r=>actorRole==='super_admin'||!['admin','super_admin'].includes(r)).map(r=><option key={r} value={r}>{r.replaceAll('_',' ')}</option>)}</select>
+    </label>
+    <div className="user-management-status"><span>Status akun</span><strong className={u.is_active?'is-active':'is-inactive'}>{u.is_active?'Aktif':'Nonaktif'}</strong></div>
+    <div className="user-management-actions">
+     <button disabled={isSelf(u)||protectedTarget(u)} onClick={()=>void changeActive(u,!u.is_active)}>{u.is_active?'Nonaktifkan':'Aktifkan'}</button>
+     {actorRole==='super_admin'&&<button disabled={isSelf(u)} onClick={()=>void deleteUser(u)} className="user-management-delete">Hapus</button>}
+    </div>
+   </article>)}
   </div>
  </>;
 }
