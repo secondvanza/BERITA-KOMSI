@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (!url || !serviceKey) return NextResponse.json({ error: 'Layanan belum dikonfigurasi.' }, { status: 503 });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const rateLimit = await allowPublicSubmission(req, 'newsletter', 5, 10 * 60 * 1000, admin);
+  const rateLimit = await allowPublicSubmission(req, 'newsletter', 5, 10 * 60 * 1000, admin, serviceKey);
   if (!rateLimit.available) return NextResponse.json({ error: 'Layanan perlindungan formulir sedang tidak tersedia.' }, { status: 503 });
   if (!rateLimit.allowed) return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
 
