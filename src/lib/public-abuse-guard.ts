@@ -1,5 +1,5 @@
-type Bucket = { count: number; resetAt: number };
-const buckets = new Map<string, Bucket>();
+import { createHash } from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export function isSameOrigin(req: Request): boolean {
   const origin = req.headers.get('origin');
@@ -8,31 +8,31 @@ export function isSameOrigin(req: Request): boolean {
   catch { return false; }
 }
 
-// Best-effort per-instance throttling. Use platform-provided client IP headers;
-// durable cross-instance rate limiting should be added with an external store
-// before the public forms become a high-volume target.
-export function allowPublicSubmission(req: Request, scope: string, limit: number, windowMs: number): boolean {
-  const forwarded = req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || 'unknown';
-  const ip = forwarded.split(',')[0].trim().slice(0, 80) || 'unknown';
-  const key = scope + ':' + ip;
-  const now = Date.now();
-  const current = buckets.get(key);
-  if (!current || current.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    if (buckets.size > 5000) {
-      for (const [k, v] of buckets) if (v.resetAt <= now) buckets.delete(k);
-    }
-    return true;
-  }
-  if (current.count >= limit) return false;
-  current.count += 1;
-  return true;
+// Hash the platform-provided client address so raw IP addresses are not stored.
+// Do not trust a client-supplied X-Forwarded-For value as a fallback.
+export async function allowPublicSubmission(
+  req: Request,
+  scope: 'comments' | 'newsletter',
+  limit: number,
+  windowMs: number,
+  admin: SupabaseClient,
+): Promise<{ allowed: boolean; available: boolean }> {
+  const address = req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
+  const ip = address.split(',')[0].trim().slice(0, 80) || 'unknown';
+  const ipHash = createHash('sha256').update(ip).digest('hex');
+  const { data, error } = await admin.rpc('consume_public_submission_limit', {
+    p_scope: scope,
+    p_ip_hash: ipHash,
+    p_limit: limit,
+    p_window_seconds: Math.ceil(windowMs / 1000),
+  });
+  if (error || typeof data !== 'boolean') return { allowed: false, available: false };
+  return { allowed: data, available: true };
 }
 
 export function validHoneypot(value: unknown): boolean {
   return typeof value === 'string' && value.trim() === '';
 }
-
 
 export async function readJsonWithinLimit(
   req: Request,
