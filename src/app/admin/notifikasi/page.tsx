@@ -23,10 +23,10 @@ export default function NotificationsPage(){
  const[realtimeStatus,setRealtimeStatus]=useState('Menghubungkan…');
  const client=supabase;
  const load=useCallback(async()=>{
-  if(!supabase){setMessage('Layanan database belum tersedia.');setLoading(false);return}
+  if(!client){setMessage('Layanan database belum tersedia.');setLoading(false);return}
   const{data:{user}}=await client.auth.getUser();
   if(!user){setItems([]);setLoading(false);return}
-  const{data,error}=await supabase.from('notifications')
+  const{data,error}=await client.from('notifications')
    .select('id,article_id,notification_type,title,message,href,is_read,created_at')
    .eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(100);
   if(error)setMessage('Notifikasi gagal dimuat: '+error.message);
