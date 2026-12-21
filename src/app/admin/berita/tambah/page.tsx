@@ -8,6 +8,15 @@ const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{Diacritic
 const publishers=['super_admin','admin','editor','editor_in_chief'];
 const localInput=(date:Date)=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 const getYouTubeThumbnail=(url:string|null|undefined):string|null=>{if(!url)return null;try{const u=new URL(url);const rawHost=u.hostname.toLowerCase();const host=rawHost.startsWith('www.')?rawHost.slice(4):rawHost;if(!['youtube.com','m.youtube.com','youtu.be','youtube-nocookie.com'].includes(host))return null;const parts=u.pathname.split('/').filter(Boolean);const id=host==='youtu.be'?parts[0]:u.pathname==='/watch'?u.searchParams.get('v'):['embed','shorts','live'].includes(parts[0])?parts[1]:null;return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?'https://img.youtube.com/vi/'+id+'/hqdefault.jpg':null;}catch{return null;}};
+
+function contentText(value:any):string{if(!value)return '';if(typeof value==='string')return value;if(Array.isArray(value))return value.map(contentText).join(' ');if(typeof value==='object')return [value.text,contentText(value.content),contentText(value.children)].filter(Boolean).join(' ');return ''}
+function reviewIssues(data:{title:string;excerpt:string;content:any;category:string}){const body=contentText(data.content).replace(/\\s+/g,' ').trim();return [
+ {label:'Judul berita minimal 20 karakter',ok:data.title.trim().length>=20},
+ {label:'Ringkasan minimal 60 karakter',ok:data.excerpt.trim().length>=60},
+ {label:'Kategori sudah dipilih',ok:!!data.category},
+ {label:'Isi berita minimal 100 karakter',ok:body.length>=100}
+ ]}
+
 type Snapshot={title:string;excerpt:string;content:any;category:string;image:string;source:string;sourceUrl:string;tags:string[]};
 export default function NewArticle(){
  const router=useRouter();
@@ -131,6 +140,7 @@ export default function NewArticle(){
 
  async function save(status:'draft'|'in_review'|'scheduled'){
   if(!supabase)return;if(!title.trim()){setMessage('Judul berita wajib diisi.');return}
+  if(status==='in_review'){const issues=reviewIssues(latest.current).filter(x=>!x.ok);if(issues.length){setMessage('Naskah belum siap dikirim untuk review: '+issues.map(x=>x.label).join('; ')+'. Lengkapi bagian tersebut terlebih dahulu.');return}}
   if(status==='scheduled'&&(!publishers.includes(role)||!scheduled||new Date(scheduled).getTime()<=Date.now())){setMessage('Pilih waktu publikasi di masa depan.');return}
   setBusy(true);setMessage('');
   const{data:{user}}=await supabase.auth.getUser();if(!user){setMessage('Sesi login berakhir. Silakan masuk kembali.');setBusy(false);router.push('/admin/login');return}
@@ -171,6 +181,9 @@ export default function NewArticle(){
   <p aria-live="polite" style={{fontSize:13,color:'#64748b',marginTop:12}}>◉ {autoMessage}</p>
   {publishers.includes(role)&&<div style={{background:'white',padding:15,border:'1px solid #eee',borderRadius:8,marginTop:18}}><b>Jadwalkan publikasi</b><input type="datetime-local" min={localInput(new Date(Date.now()+60000))} value={scheduled} onChange={e=>setScheduled(e.target.value)} style={input}/></div>}
   {message&&<p role="status" style={{color:'#b91c1c'}}>{message}</p>}
+
+  <section aria-label="Pemeriksaan sebelum review" style={{border:'1px solid #e5e5e5',borderRadius:9,padding:14,marginTop:18,background:'#fff'}}><strong>Pemeriksaan sebelum dikirim ke editor</strong><p className="muted" style={{fontSize:12,margin:'5px 0 10px'}}>Semua persyaratan wajib harus terpenuhi sebelum naskah dikirim untuk review.</p>{reviewIssues(latest.current).map(item=><div key={item.label} style={{fontSize:13,padding:'4px 0',color:item.ok?'#287344':'#a15c00'}}>{item.ok?'✓':'○'} {item.label}</div>)}<div style={{fontSize:12,color:'#64748b',marginTop:8}}>Saran: tambahkan gambar utama dan periksa kembali ejaan sebelum mengirim.</div></section>
+
   <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:20}}>
    <button disabled={busy||!title.trim()} onClick={()=>save('draft')} style={button}>{busy?'Menyimpan…':'Simpan draft'}</button>
    <button disabled={busy||!title.trim()} onClick={()=>save('in_review')} style={{...button,background:'#c91f2c',color:'white'}}>Kirim untuk review</button>
