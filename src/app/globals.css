@@ -648,3 +648,8 @@ body:has(.embed-article){background:#f5f6f8!important}
 .article-breadcrumb span[aria-current="page"]{color:#2563eb}
 .article-category-pill{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
 .article-author-avatar{background:#dbeafe;color:#1d4ed8}
+
+
+/* HUMAS KOMSI image avatar */
+.article-author-avatar{display:block;object-fit:cover;object-position:center;width:40px;height:40px;flex:0 0 40px;border-radius:50%;overflow:hidden;background:#eaf2ff}
+@media(max-width:760px){.article-author-avatar{width:36px;height:36px;flex:0 0 36px}}
