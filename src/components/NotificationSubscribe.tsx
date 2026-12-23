@@ -32,15 +32,16 @@ export default function NotificationSubscribe(){
    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
    if(permission!=='granted'){setMessage('Izin notifikasi belum diberikan.');return;}
    const registration=await navigator.serviceWorker.register('/sw.js');
-   const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(key)});
-   const json=subscription.toJSON();
-   const {error}=await supabase.from('push_subscriptions').upsert({
-    endpoint:subscription.endpoint,
-    subscription:json,
-    user_agent:navigator.userAgent,
-    updated_at:new Date().toISOString()
-   },{onConflict:'endpoint'});
-   if(error)throw error;
+   const existing=await registration.pushManager.getSubscription();
+   const subscription=existing||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(key)});
+   if(!existing){
+    const {error}=await supabase.from('push_subscriptions').insert({
+     endpoint:subscription.endpoint,
+     subscription:subscription.toJSON(),
+     user_agent:navigator.userAgent
+    });
+    if(error)throw error;
+   }
    setEnabled(true);
    setMessage('Berhasil! Perangkat ini sudah berlangganan notifikasi KOMSI.');
   }catch(error){
