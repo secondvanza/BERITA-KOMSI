@@ -83,6 +83,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
   {!!relatedArticles.length&&<section className="related-articles" aria-label="Berita lainnya"><div className="related-heading"><span className="eyebrow">Baca juga</span><h2>Berita lainnya</h2></div><div className="related-grid">{relatedArticles.map((item:any)=><a className="related-card" href={'/berita/'+item.slug+embedParam} key={item.id}>{item.featured_image?<img src={item.featured_image} alt={item.title} loading="lazy" decoding="async"/>:youtubeId(item.source_url)?<img src={'https://img.youtube.com/vi/'+youtubeId(item.source_url)+'/hqdefault.jpg'} alt={'Thumbnail YouTube: '+item.title} loading="lazy" decoding="async"/>:<div className="related-placeholder">KOMINFO</div>}<div className="related-card-copy"><small>{item.published_at?new Date(item.published_at).toLocaleDateString('id-ID',{dateStyle:'medium',timeZone:'Asia/Jakarta'}):'Berita KOMSI'}</small><h3>{item.title}</h3>{item.excerpt&&<p>{item.excerpt}</p>}</div></a>)}</div></section>}
   <section style={{marginTop:38}}><h2>Komentar pembaca</h2>{comments.map((c:any)=><article key={c.id} style={{padding:'13px 0',borderBottom:'1px solid #eee'}}><b>{c.name}</b><p>{c.body}</p></article>)}{!comments.length&&<p className="muted">Belum ada komentar yang disetujui.</p>}</section>
   <CommentForm articleId={a.id}/>
+ </article>
  </main>{!embedded&&<PublicFooter/>}</>;
 }
 function renderContent(doc:any):any{
