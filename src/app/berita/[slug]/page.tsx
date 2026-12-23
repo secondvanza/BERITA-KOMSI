@@ -67,6 +67,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
  const comments=commentResult.data||[];
  const relatedArticles=relatedResult.data||[];
  return <>{embedded&&<EmbedTopNavigation/>}{!embedded&&<PublicHeader/>}<ArticleViewTracker articleId={a.id}/><main className={'container article-detail'+(embedded?' embed-article':'')} style={{maxWidth:850,padding:embedded?'20px 0 35px':'45px 0 80px'}}> 
+ {embedded&&<div style={{display:'flex',justifyContent:'flex-end',marginBottom:10}}><a href="/" target="_blank" rel="noopener noreferrer" aria-label="Buka Beranda Berita KOMSI" style={{display:'inline-flex',alignItems:'center',gap:6,padding:'6px 10px',border:'1px solid #f1c7cc',borderRadius:999,background:'#fffafa',color:'#b42332',fontSize:12,fontWeight:600,textDecoration:'none',lineHeight:1.3}}>⌂ Beranda KOMSI ↗</a></div>}
  <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
   <h1 className="article-detail-title" style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
