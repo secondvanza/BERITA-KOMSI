@@ -642,3 +642,9 @@ body:has(.embed-article){background:#f5f6f8!important}
  .article-detail .article-share{gap:7px}
  .article-detail .article-share a,.article-detail .article-share button{width:34px;height:34px;min-width:34px;min-height:34px}
 }
+
+
+/* Article detail accent: replace green tones with blue */
+.article-breadcrumb span[aria-current="page"]{color:#2563eb}
+.article-category-pill{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+.article-author-avatar{background:#dbeafe;color:#1d4ed8}
