@@ -38,12 +38,18 @@ async function serveImage(_request: Request, {params}: RouteContext, headOnly = 
     ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : null;
   const isAllowedImageUrl = (url: URL) => {
     if (url.protocol !== 'https:' || url.username || url.password) return false;
+    // Accept public buckets belonging to this exact Supabase project. The
+    // media library currently uses "komsi-media", but older/imported content
+    // may reference another public bucket in the same project.
     const isKomsiStorage = !!supabaseOrigin &&
       url.origin === supabaseOrigin &&
-      url.pathname.startsWith('/storage/v1/object/public/komsi-media/');
+      /^\/storage\/v1\/object\/public\/[A-Za-z0-9_-]+\//.test(url.pathname);
+    // Cloudinary URLs are public image assets. Validate the Cloudinary host,
+    // cloud-name path segment, and upload endpoint instead of hard-coding one
+    // account so articles migrated from another KOMSI media workspace work too.
     const isKomsiCloudinary = url.hostname === 'res.cloudinary.com' &&
       url.port === '' &&
-      url.pathname.startsWith('/duapdtk9y/image/upload/');
+      /^\/[A-Za-z0-9_-]+\/image\/upload\//.test(url.pathname);
     // YouTube thumbnails are valid article featured images too. Allow only
     // the official thumbnail host and a strict video-ID/thumbnail filename.
     const isYouTubeThumbnail = url.hostname === 'img.youtube.com' &&
