@@ -25,10 +25,10 @@ export async function POST(req: Request) {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const comment = typeof body.body === 'string' ? body.body.trim() : '';
   if (!UUID_PATTERN.test(articleId)) return NextResponse.json({ error: 'Berita tidak valid.' }, { status: 400 });
-  if (!name || name.length > 100 || comment.length < 3 || comment.length > 1500) {
-    return NextResponse.json({ error: 'Nama atau komentar tidak memenuhi ketentuan.' }, { status: 400 });
+  if (!name || name.length > 100 || !email || email.length > 254 || !EMAIL_PATTERN.test(email) || comment.length < 3 || comment.length > 1500) {
+    return NextResponse.json({ error: 'Nama, alamat email, dan komentar wajib diisi dengan benar.' }, { status: 400 });
   }
-  if (email && (email.length > 254 || !EMAIL_PATTERN.test(email))) {
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
     return NextResponse.json({ error: 'Alamat email tidak valid.' }, { status: 400 });
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   const { error } = await publicClient.rpc('submit_public_article_comment', {
     p_article_id: articleId,
     p_name: name,
-    p_email: email || null,
+    p_email: email,
     p_body: comment,
   });
   if (error) return NextResponse.json({ error: 'Komentar belum dapat dikirim. Silakan coba lagi.' }, { status: 400 });
