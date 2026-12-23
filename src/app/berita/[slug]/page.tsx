@@ -61,11 +61,13 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
   supabase.from('article_tags').select('tags(name,slug)').eq('article_id',a.id).limit(30),
   supabase.from('comments').select('id,name,body,created_at').eq('article_id',a.id).eq('status','approved').order('created_at',{ascending:false}).limit(50),
   (a.category_id?supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at').eq('status','published').eq('category_id',a.category_id):supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at').eq('status','published')).neq('id',a.id).not('published_at','is',null).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(3),
+  supabase.rpc('get_public_article_view_count',{p_article_id:a.id}),
  ]);
  const category=categoryResult.data;
  const tagLinks=tagResult.data||[];
  const comments=commentResult.data||[];
  const relatedArticles=relatedResult.data||[];
+ const viewCount=Number(viewCountResult.data||0);
  return <>{embedded&&<EmbedTopNavigation/>}{!embedded&&<PublicHeader/>}<ArticleViewTracker articleId={a.id}/><main className={'container article-detail'+(embedded?' embed-article':'')} style={{maxWidth:850,padding:embedded?'24px 0 42px':'42px 0 76px'}}> 
  <article className="article-detail-card">
   <nav className="article-breadcrumb" aria-label="Breadcrumb"><a href="/">⌂ Beranda</a><span>›</span><a href="/berita">Berita</a><span>›</span><span aria-current="page">{a.title}</span></nav>
@@ -73,7 +75,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
   <span className="article-category-pill">{category?.name||'Berita KOMSI'}</span>
   <h1 className="article-detail-title">{a.title}</h1>
   <SocialShare title={a.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+a.slug+'?share=komsi-og2-'+encodeURIComponent(a.slug)}/>
-  <div className="article-author-row"><span className="article-author-avatar">K</span><div><strong>Redaksi KOMSI</strong><small>Dipublikasikan pada {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):'KOMSI'}</small></div></div>
+  <div className="article-author-row"><span className="article-author-avatar">K</span><div><strong>Redaksi KOMSI</strong><small>Dipublikasikan pada {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):'KOMSI'}</small></div><span aria-label={viewCount+' kali dilihat'} style={{marginLeft:'auto',display:'inline-flex',alignItems:'center',gap:6,color:'#64748b',fontSize:12,whiteSpace:'nowrap'}}>◉ {new Intl.NumberFormat('id-ID').format(viewCount)} kali dilihat</span></div>
   {!youtubeId(a.source_url)&&a.featured_image&&<img src={a.featured_image} alt={a.title} style={{width:'100%',height:'auto',maxHeight:520,objectFit:'cover',borderRadius:12,margin:'22px 0'}}/>}
   {youtubeId(a.source_url)&&<div style={{position:'relative',width:'100%',aspectRatio:'16/9',margin:'22px 0',borderRadius:12,overflow:'hidden',background:'#000'}}><iframe src={'https://www.youtube-nocookie.com/embed/'+youtubeId(a.source_url)} title={'Video YouTube: '+a.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0}}/></div>}
   {a.excerpt&&<p style={{fontSize:19,lineHeight:1.7,fontWeight:600}}>{a.excerpt}</p>}
