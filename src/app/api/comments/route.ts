@@ -32,21 +32,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Alamat email tidak valid.' }, { status: 400 });
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return NextResponse.json({ error: 'Layanan komentar belum tersedia.' }, { status: 503 });
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return NextResponse.json({ error: 'Layanan komentar belum tersedia.' }, { status: 503 });
+  // Public comments use narrowly-scoped database RPCs; no service-role secret is needed here.
+  const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const rateLimit = await allowPublicSubmission(req, 'comments', 5, 10 * 60 * 1000, admin, serviceKey);
+  const rateLimit = await allowPublicSubmission(req, 'comments', 5, 10 * 60 * 1000, publicClient, anonKey);
   if (!rateLimit.available) return NextResponse.json({ error: 'Layanan perlindungan formulir sedang tidak tersedia.' }, { status: 503 });
   if (!rateLimit.allowed) return NextResponse.json({ error: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' }, { status: 429 });
 
-  const { data: article, error: articleError } = await admin.from('articles')
-    .select('id').eq('id', articleId).eq('status', 'published')
-    .not('published_at', 'is', null).lte('published_at', new Date().toISOString()).maybeSingle();
-  if (articleError || !article) return NextResponse.json({ error: 'Berita tidak ditemukan atau belum diterbitkan.' }, { status: 404 });
-
-  const { error } = await admin.from('comments').insert({
-    article_id: articleId, name, email: email || null, body: comment, status: 'pending',
+  const { error } = await publicClient.rpc('submit_public_article_comment', {
+    p_article_id: articleId,
+    p_name: name,
+    p_email: email || null,
+    p_body: comment,
   });
   if (error) return NextResponse.json({ error: 'Komentar belum dapat dikirim. Silakan coba lagi.' }, { status: 400 });
   return NextResponse.json({ ok: true });
