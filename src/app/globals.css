@@ -552,3 +552,51 @@ body:has(.embed-article){
  .user-management-table{display:none}
  .user-management-cards{display:grid;gap:11px}
 }
+
+
+/* Refined editorial article detail layout */
+.article-detail{width:min(850px,calc(100% - 32px));padding-left:0;padding-right:0}
+.article-detail-card{padding:34px 38px 42px;border:1px solid #eceef1;border-radius:15px;background:#fff;box-shadow:0 8px 28px #18223008}
+.article-breadcrumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 25px;color:#9298a1;font-size:11px;line-height:1.6}
+.article-breadcrumb a{color:#737b85}
+.article-breadcrumb a:hover{color:var(--red)}
+.article-breadcrumb span[aria-current="page"]{color:#429b83;max-width:100%;overflow-wrap:anywhere}
+.article-home-shortcut{display:flex;justify-content:flex-end;margin:-10px 0 16px}
+.article-home-shortcut a{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #f1dadd;border-radius:999px;background:#fffafa;color:#b42332;font-size:11px;font-weight:700}
+.article-category-pill{display:inline-flex;align-items:center;padding:5px 11px;border:1px solid #b8ddd2;border-radius:999px;background:#eaf6f2;color:#368b76;font-size:11px;font-weight:700}
+.article-detail-title{margin:22px 0 26px;font-size:clamp(27px,4vw,39px)!important;line-height:1.22!important;letter-spacing:-.045em!important;font-weight:850}
+.article-detail .article-share{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 27px!important}
+.article-detail .article-share strong{margin-right:3px;color:#858b93;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.article-detail .article-share a,.article-detail .article-share button{min-width:30px;min-height:29px;justify-content:center;padding:5px 9px!important;border:1px solid #dfe4e8!important;border-radius:5px!important;background:#fff!important;color:#59616b!important;font-size:11px!important;font-weight:700!important}
+.article-detail .article-share a:hover,.article-detail .article-share button:hover{border-color:#e6b8bd!important;color:var(--red)!important}
+.article-author-row{display:flex;align-items:center;gap:10px;margin:28px 0 24px;padding-top:20px;border-top:1px solid #f0f1f2}
+.article-author-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#e7f5f0;color:#258b73;font-size:12px;font-weight:800}
+.article-author-row>div{display:grid;gap:4px}
+.article-author-row strong{font-size:12px;color:#30343a}
+.article-author-row small{font-size:10px;color:#858b93}
+.article-detail>img{margin:22px 0 27px!important;border-radius:10px!important}
+.article-content{max-width:none;margin:24px 0 0;font-size:16px!important;line-height:1.9!important;color:#50545a;letter-spacing:0}
+.article-content p{margin:0 0 1.25em}
+.article-content h2{color:#24282e;line-height:1.35}
+.article-content h3{color:#24282e;line-height:1.4}
+.article-detail>p[style*="fontSize: 19"]{padding:0;margin:20px 0 24px;border:0;border-radius:0;background:transparent;color:#51565d;font-size:17px!important;line-height:1.75!important;font-weight:650}
+.article-detail>section[style*="marginTop:38px"]{padding-top:28px}
+@media(max-width:760px){
+ .article-detail{width:calc(100% - 20px);padding-top:15px!important;padding-bottom:28px!important}
+ .article-detail-card{padding:21px 18px 29px;border-radius:12px}
+ .article-breadcrumb{gap:5px;margin-bottom:20px;font-size:10px}
+ .article-detail-title{margin:17px 0 20px;font-size:clamp(25px,6.3vw,32px)!important;line-height:1.25!important}
+ .article-detail .article-share{gap:6px;margin-bottom:22px!important}
+ .article-author-row{margin:23px 0 18px;padding-top:16px}
+ .article-content{font-size:15px!important;line-height:1.85!important;margin-top:20px}
+ .article-detail>img{max-height:340px;margin:18px 0 21px!important}
+ .article-detail>p[style*="fontSize: 19"]{font-size:15px!important}
+}
+@media(max-width:390px){
+ .article-detail{width:calc(100% - 14px)}
+ .article-detail-card{padding:18px 14px 25px}
+ .article-detail-title{font-size:25px!important}
+}
+body:has(.article-detail:not(.embed-article)){background:#f5f6f8}
+body:has(.embed-article){background:#f5f6f8!important}
+.embed-article{background:transparent!important}
