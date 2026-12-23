@@ -14,7 +14,7 @@ export default function CommentForm({articleId}:{articleId:string}){
   e.preventDefault();
   if(busy)return;
   const cleanName=name.trim(),cleanBody=body.trim(),cleanEmail=email.trim();
-  if(!cleanName||cleanName.length>100||!cleanEmail||cleanEmail.length>254||!/^\\S+@\\S+\\.\\S+$/.test(cleanEmail)||cleanBody.length<3||cleanBody.length>1500){
+  if(!cleanName||cleanName.length>100||!cleanEmail||cleanEmail.length>254||!/^\S+@\S+\.\S+$/.test(cleanEmail)||cleanBody.length<3||cleanBody.length>1500){
    setMsg('Nama, alamat email yang valid, dan komentar wajib diisi. Komentar harus terdiri dari 3–1.500 karakter.');return;
   }
   setBusy(true);setMsg('');
