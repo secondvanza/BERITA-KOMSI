@@ -41,7 +41,7 @@ export default function SocialShare({title,url}:Props){
  const encodedTitle=encodeURIComponent(title);
  const linkStyle={display:'inline-flex',alignItems:'center',gap:6,border:'1px solid #e5e7eb',borderRadius:999,padding:'8px 12px',fontSize:13,fontWeight:700,color:'#333',background:'#fff'};
 
- return <section aria-label="Bagikan konten" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',margin:'22px 0 28px'}}>
+ return <section className="article-share" aria-label="Bagikan konten" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',margin:'22px 0 28px'}}>
   <strong style={{fontSize:13,marginRight:4}}>Bagikan:</strong>
   <button type="button" onClick={share} style={{...linkStyle,cursor:'pointer',background:'#171717',color:'#fff',borderColor:'#171717'}}>↗ Bagikan</button>
   <a href={'https://wa.me/?text='+encodedTitle+'%20'+fallbackUrl} onClick={event=>openShare(event,shareUrl=>'https://wa.me/?text='+encodeURIComponent(title+' '+shareUrl))} target="_blank" rel="noopener noreferrer" style={linkStyle}>WhatsApp</a>
