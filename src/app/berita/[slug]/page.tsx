@@ -67,18 +67,6 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
  const comments=commentResult.data||[];
  const relatedArticles=relatedResult.data||[];
  return <>{embedded&&<EmbedTopNavigation/>}{!embedded&&<PublicHeader/>}<ArticleViewTracker articleId={a.id}/><main className={'container article-detail'+(embedded?' embed-article':'')} style={{maxWidth:850,padding:embedded?'20px 0 35px':'45px 0 80px'}}> 
-   {embedded&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:14,flexWrap:'wrap',marginBottom:24,padding:'14px 16px',border:'1px solid #f0c7cc',borderRadius:16,background:'linear-gradient(110deg,#fff7f7 0%,#ffffff 75%)',boxShadow:'0 5px 18px rgba(80,20,28,.06)'}}>
-    <div style={{display:'flex',alignItems:'center',gap:11,minWidth:0}}>
-     <span aria-hidden="true" style={{display:'grid',placeItems:'center',flex:'0 0 40px',width:40,height:40,borderRadius:12,background:'#b91c2c',color:'#fff',fontSize:22}}>⌂</span>
-     <div style={{minWidth:0}}>
-      <div style={{fontSize:11,fontWeight:800,letterSpacing:'.09em',color:'#b91c2c',textTransform:'uppercase'}}>Portal Resmi KOMSI</div>
-      <div style={{fontSize:14,fontWeight:650,color:'#252525',lineHeight:1.35}}>Jelajahi berita dan informasi lainnya</div>
-     </div>
-    </div>
-    <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Buka Beranda Berita KOMSI di tab baru" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:9,minHeight:42,padding:'10px 17px',borderRadius:10,background:'#b91c2c',color:'#fff',fontSize:13,fontWeight:800,textDecoration:'none',boxShadow:'0 3px 9px rgba(185,28,44,.2)',whiteSpace:'nowrap'}}>
-     Buka Beranda Berita KOMSI <span aria-hidden="true" style={{fontSize:16}}>↗</span>
-    </a>
-   </div>}
  <span className="eyebrow">{category?.name||'Berita KOMSI'}</span>
   <h1 className="article-detail-title" style={{fontSize:'clamp(32px,5vw,52px)',lineHeight:1.08,letterSpacing:'-.04em'}}>{a.title}</h1>
   <p className="muted">Oleh Redaksi KOMSI · {a.published_at?new Date(a.published_at).toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}):''}</p>
