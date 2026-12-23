@@ -625,12 +625,12 @@ body:has(.embed-article){background:#f5f6f8!important}
  .article-detail-title{font-size:clamp(27px,6.5vw,34px)!important;line-height:1.2!important;margin:17px 0 21px;letter-spacing:-.035em!important}
  .article-detail .article-share{gap:8px;margin-bottom:20px!important}
  .article-detail .article-share a,.article-detail .article-share button{width:36px;height:36px;min-width:36px;min-height:36px;border-radius:8px!important}
- .article-author-row{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:8px;margin:20px 0 17px;padding-top:15px}
- .article-author-avatar{width:36px;height:36px}
- .article-author-row>div{flex:1 1 calc(100% - 56px)}
+ .article-author-row{display:flex;flex-wrap:nowrap;column-gap:9px;row-gap:0;margin:20px 0 17px;padding-top:15px;align-items:center}
+ .article-author-avatar{width:36px;height:36px;flex:0 0 36px}
+ .article-author-row>div{flex:1 1 auto;min-width:0}
  .article-author-row strong{font-size:13px}
  .article-author-row small{font-size:11px}
- .article-view-count{margin-left:46px;padding:5px 9px;font-size:11px}
+ .article-view-count{margin-left:auto;padding:5px 7px;font-size:10px;gap:4px;flex:0 0 auto}
  .article-detail-card>img{max-height:360px;margin:18px 0 22px!important;border-radius:11px}
  .article-content{font-size:15.5px!important;line-height:1.82!important;margin-top:20px;max-width:none}
  .article-detail>p[style*="fontSize: 19"]{font-size:15.5px!important;line-height:1.75!important;margin:18px 0 20px}
