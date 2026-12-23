@@ -59,7 +59,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
  const [categoryResult,tagResult,commentResult,relatedResult,viewCountResult]=await Promise.all([
   a.category_id?supabase.from('categories').select('name,slug').eq('id',a.category_id).maybeSingle():Promise.resolve({data:null}),
   supabase.from('article_tags').select('tags(name,slug)').eq('article_id',a.id).limit(30),
-  supabase.from('comments').select('id,name,body,created_at').eq('article_id',a.id).eq('status','approved').order('created_at',{ascending:false}).limit(50),
+  supabase.from('comments').select('id,name,email,body,created_at').eq('article_id',a.id).eq('status','approved').order('created_at',{ascending:false}).limit(50),
   (a.category_id?supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at').eq('status','published').eq('category_id',a.category_id):supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at').eq('status','published')).neq('id',a.id).not('published_at','is',null).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(3),
   supabase.rpc('get_public_article_view_count',{p_article_id:a.id}),
  ]);
@@ -83,7 +83,7 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
   <div className="article-content" style={{fontSize:17,lineHeight:1.9,overflowWrap:'anywhere'}}>{renderContent(a.content)}</div>
   {a.source_name&&<p className="muted" style={{marginTop:28,fontSize:13}}>Sumber: {a.source_url?<a href={a.source_url} target="_blank" rel="noopener noreferrer">{a.source_name}</a>:a.source_name}</p>}
   {!!relatedArticles.length&&<section className="related-articles" aria-label="Berita lainnya"><div className="related-heading"><span className="eyebrow">Baca juga</span><h2>Berita lainnya</h2></div><div className="related-grid">{relatedArticles.map((item:any)=><a className="related-card" href={'/berita/'+item.slug+embedParam} key={item.id}>{item.featured_image?<img src={item.featured_image} alt={item.title} loading="lazy" decoding="async"/>:youtubeId(item.source_url)?<img src={'https://img.youtube.com/vi/'+youtubeId(item.source_url)+'/hqdefault.jpg'} alt={'Thumbnail YouTube: '+item.title} loading="lazy" decoding="async"/>:<div className="related-placeholder">KOMINFO</div>}<div className="related-card-copy"><small>{item.published_at?new Date(item.published_at).toLocaleDateString('id-ID',{dateStyle:'medium',timeZone:'Asia/Jakarta'}):'Berita KOMSI'}</small><h3>{item.title}</h3>{item.excerpt&&<p>{item.excerpt}</p>}</div></a>)}</div></section>}
-  <section style={{marginTop:38}}><h2>Komentar pembaca</h2>{comments.map((c:any)=><article key={c.id} style={{padding:'13px 0',borderBottom:'1px solid #eee'}}><b>{c.name}</b><p>{c.body}</p></article>)}{!comments.length&&<p className="muted">Belum ada komentar yang disetujui.</p>}</section>
+  <section style={{marginTop:38}}><h2>Komentar pembaca</h2>{comments.map((c:any)=><article key={c.id} style={{padding:'13px 0',borderBottom:'1px solid #eee'}}><div style={{display:"flex",flexDirection:"column",gap:2}}><b>{c.name}</b>{c.email&&<small style={{fontSize:11,color:"var(--muted,#888)",overflowWrap:"anywhere"}}>{c.email}</small>}</div><p>{c.body}</p></article>)}{!comments.length&&<p className="muted">Belum ada komentar yang disetujui.</p>}</section>
   <CommentForm articleId={a.id}/>
  </article>
  </main>{!embedded&&<PublicFooter/>}</>;
