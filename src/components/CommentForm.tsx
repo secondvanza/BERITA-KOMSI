@@ -43,4 +43,4 @@ export default function CommentForm({articleId}:{articleId:string}){
  </form>;
 }
 const field:React.CSSProperties={display:'block',width:'100%',padding:12,border:'1px solid #ddd',borderRadius:6,margin:'9px 0'};
-const button:React.CSSProperties={background:'#c91f2c',color:'white',padding:'11px 16px',border:0,borderRadius:6};
+const button:React.CSSProperties={background:'#2563eb',color:'white',padding:'11px 16px',border:0,borderRadius:6};

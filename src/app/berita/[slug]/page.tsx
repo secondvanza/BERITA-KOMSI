@@ -34,10 +34,10 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{sl
  const ogImage=new URL('/og/berita/'+encodeURIComponent(slug),siteUrl);
  ogImage.searchParams.set('v',imageVersion);
  const videoThumbnail=youtubeId(data.source_url);
- const images=data.featured_image
-  ? [{url:ogImage.toString(),alt:data.title,width:1200,height:630}]
-  : videoThumbnail
-   ? [{url:'https://img.youtube.com/vi/'+videoThumbnail+'/hqdefault.jpg',alt:data.title,width:480,height:360}]
+ const images=videoThumbnail
+  ? [{url:'https://img.youtube.com/vi/'+videoThumbnail+'/hqdefault.jpg',alt:data.title,width:480,height:360}]
+  : data.featured_image
+   ? [{url:ogImage.toString(),alt:data.title,width:1200,height:630}]
    : [];
  return {
   metadataBase:new URL(siteUrl),
@@ -71,7 +71,6 @@ export default async function Detail({params,searchParams}:{params:Promise<{slug
  return <>{embedded&&<EmbedTopNavigation/>}{!embedded&&<PublicHeader/>}<ArticleViewTracker articleId={a.id}/><main className={'container article-detail'+(embedded?' embed-article':'')} style={{maxWidth:850,padding:embedded?'24px 0 42px':'42px 0 76px'}}> 
  <article className="article-detail-card">
   <nav className="article-breadcrumb" aria-label="Breadcrumb"><a href="/">⌂ Beranda</a><span>›</span><a href="/berita">Berita</a><span>›</span><span aria-current="page">{a.title}</span></nav>
-  {embedded&&<div className="article-home-shortcut"><a href="/" target="_blank" rel="noopener noreferrer" aria-label="Buka Beranda Berita KOMSI">⌂ Beranda KOMSI ↗</a></div>}
   <span className="article-category-pill">{category?.name||'Berita KOMSI'}</span>
   <h1 className="article-detail-title">{a.title}</h1>
   <SocialShare title={a.title} url={(process.env.NEXT_PUBLIC_SITE_URL||'https://berita-komsi.vercel.app')+'/berita/'+a.slug+'?share=komsi-og2-'+encodeURIComponent(a.slug)}/>
