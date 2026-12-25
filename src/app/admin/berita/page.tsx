@@ -32,7 +32,7 @@ export default function Articles(){
   const timer=window.setTimeout(async()=>{
    if(!supabase){setLoading(false);return}
    setLoading(true);setMessage('');
-   let query=supabase.from('articles').select('id,title,slug,status,created_at,category_id,categories(name)',{count:'exact'}).order('created_at',{ascending:sort==='newest'});
+   let query=supabase.from('articles').select('id,title,slug,status,created_at,category_id,categories(name)',{count:'exact'}).order('created_at',{ascending:sort==='oldest'});
    if(status!=='all')query=query.eq('status',status);
    if(category!=='all')query=query.eq('category_id',category);
    if(q.trim())query=query.ilike('title','%'+q.trim()+'%');
