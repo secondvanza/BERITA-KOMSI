@@ -18,7 +18,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{embed?:
  const embedHome=params.embed==='home';
  const now=new Date().toISOString();
  const [{data:articles},{data:categories},{data:events}]=supabase?await Promise.all([
-  supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at,categories(name,slug)').eq('status','published').not('published_at','is',null).lte('published_at',now).order('published_at',{ascending:false}).limit(9),
+  supabase.from('articles').select('id,title,slug,excerpt,featured_image,source_url,published_at,categories(name,slug)').eq('status','published').not('published_at','is',null).lte('published_at',now).order('published_at',{ascending:false}).order('created_at',{ascending:false}).limit(9),
   supabase.from('categories').select('id,name,slug').order('sort_order',{ascending:true}).limit(12),
   supabase.from('events').select('id,title,slug,location,starts_at,ends_at,description,cover_image').eq('status','published').or('starts_at.gte.'+now+',starts_at.is.null,ends_at.gte.'+now).order('starts_at',{ascending:true,nullsFirst:false}).limit(3)
  ]):[{data:[]},{data:[]},{data:[]}];
